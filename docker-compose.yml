@@ -1,0 +1,12 @@
+services:
+  moontv:
+    build:
+      context: ./source
+    container_name: moontv
+    restart: unless-stopped
+    ports:
+      - "3200:3000"
+    environment:
+      PASSWORD: ${MOONTV_PASSWORD}
+      SITE_NAME: ${SITE_NAME}
+      NEXT_PUBLIC_STORAGE_TYPE: localstorage
