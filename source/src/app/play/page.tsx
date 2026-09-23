@@ -21,6 +21,11 @@ import {
   saveSkipConfig,
   subscribeToDataUpdates,
 } from '@/lib/db.client';
+import {
+  isCineCastAvailable,
+  startCineCast,
+  subscribeCineCastEvents,
+} from '@/lib/cast.client';
 import { SearchResult } from '@/lib/types';
 import { getVideoResolutionFromM3u8, processImageUrl } from '@/lib/utils';
 
@@ -203,12 +208,117 @@ function PlayPageClient() {
   const artPlayerRef = useRef<any>(null);
   const artRef = useRef<HTMLDivElement | null>(null);
 
+  // CineCast Android App 投屏状态监听
+  useEffect(() => {
+    if (!isCineCastAvailable()) return;
+
+    return subscribeCineCastEvents((event) => {
+      // Android 自动切集后，同步网页标题和选集高亮
+      if (event.event === 'castEpisodeChanged') {
+        const episodeIndex = Number(event.episodeIndex);
+        const episodes = detailRef.current?.episodes;
+
+        if (
+          Number.isInteger(episodeIndex) &&
+          episodes &&
+          episodeIndex >= 0 &&
+          episodeIndex < episodes.length &&
+          episodeIndex !== currentEpisodeIndexRef.current
+        ) {
+          resumeTimeRef.current = 0;
+          currentEpisodeIndexRef.current = episodeIndex;
+          setCurrentEpisodeIndex(episodeIndex);
+        }
+
+        return;
+      }
+
+      if (event.event !== 'castStateChanged') return;
+
+      const player = artPlayerRef.current;
+
+      if (event.state === 'playing') {
+        // 大屏真正开始播放后，再暂停手机本地播放器
+        if (player && !player.paused) {
+          player.pause();
+        }
+
+        if (player) {
+          player.notice.show = event.deviceName
+            ? `正在投屏到：${event.deviceName}`
+            : '正在投屏';
+        }
+      }
+
+      if (event.state === 'error' && player) {
+        player.notice.show = event.message || '投屏失败';
+      }
+
+      if (event.state === 'stopped' && player) {
+        player.notice.show = '已退出投屏';
+      }
+    });
+  }, []);
+
   // Wake Lock 相关
   const wakeLockRef = useRef<WakeLockSentinel | null>(null);
 
   // -----------------------------------------------------------------------------
   // 工具函数（Utils）
   // -----------------------------------------------------------------------------
+
+  // 投屏当前正在播放的视频
+  const handleCineCast = () => {
+    const player = artPlayerRef.current;
+
+    if (!isCineCastAvailable()) {
+      if (player) {
+        player.notice.show = '当前环境不支持原生投屏';
+      }
+      return;
+    }
+
+    const detailData = detailRef.current;
+    const episodeIndex = currentEpisodeIndexRef.current;
+
+    // 直接从 episodes 获取真正的远程视频地址。
+    // 不读取 video.src，避免拿到 blob: URL。
+    const url = detailData?.episodes?.[episodeIndex] || '';
+
+    if (!detailData || !url) {
+      if (player) {
+        player.notice.show = '当前视频没有可用的投屏地址';
+      }
+      return;
+    }
+
+    const title =
+      videoTitleRef.current || detailData.title || '未命名视频';
+
+    const playlist = detailData.episodes.map((episodeUrl, index) => ({
+      url: episodeUrl,
+      title,
+      episode: `第${index + 1}集`,
+      poster: detailData.poster || undefined,
+    }));
+
+    const success = startCineCast({
+      url,
+      title,
+      episode: `第${episodeIndex + 1}集`,
+      poster: detailData.poster || undefined,
+      currentTime: player?.currentTime || 0,
+
+      // 新增的投屏队列信息
+      playlist,
+      currentIndex: episodeIndex,
+      autoPlayNext: playlist.length > 1,
+    });
+
+    if (!success && player) {
+      player.notice.show = '无法启动投屏';
+    }
+  };
 
   // 播放源优选函数
   const preferBestSource = async (
@@ -1478,6 +1588,17 @@ function PlayPageClient() {
           },
         ],
         // 控制栏配置
+        // controls: [
+        //   {
+        //     position: 'left',
+        //     index: 13,
+        //     html: '<i class="art-icon flex"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" fill="currentColor"/></svg></i>',
+        //     tooltip: '播放下一集',
+        //     click: function () {
+        //       handleNextEpisode();
+        //     },
+        //   },
+        // ],
         controls: [
           {
             position: 'left',
@@ -1488,6 +1609,21 @@ function PlayPageClient() {
               handleNextEpisode();
             },
           },
+
+          ...(isCineCastAvailable()
+            ? [
+                {
+                  name: 'cinemacast',
+                  position: 'right' as const,
+                  index: 15,
+                  html: '<i class="art-icon flex"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 5H20C21.1 5 22 5.9 22 7V17C22 18.1 21.1 19 20 19H15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M3 15C6.31 15 9 17.69 9 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M3 11C8.52 11 13 15.48 13 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="4" cy="20" r="1.5" fill="currentColor"/></svg></i>',
+                  tooltip: '投屏到电视/投影仪',
+                  click: function () {
+                    handleCineCast();
+                  },
+                },
+              ]
+            : []),
         ],
       });
 
