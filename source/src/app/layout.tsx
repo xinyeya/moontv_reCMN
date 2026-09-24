@@ -16,6 +16,9 @@ import { UserDataBootstrap } from '../components/UserDataBootstrap';
 
 const inter = Inter({ subsets: ['latin'] });
 
+// 账号配置和站点信息由运行中的服务读取，不能在镜像构建时固定。
+export const dynamic = 'force-dynamic';
+
 // 动态生成 metadata，支持配置更新后的标题变化
 export async function generateMetadata(): Promise<Metadata> {
   let siteName = process.env.SITE_NAME || 'MoonTV';

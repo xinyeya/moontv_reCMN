@@ -2,6 +2,10 @@ services:
   moontv:
     build:
       context: ./source
+      args:
+        NEXT_PUBLIC_STORAGE_TYPE: redis
+        NEXT_PUBLIC_ENABLE_REGISTER: 'true'
+        NEXT_PUBLIC_REQUIRE_LOGIN: 'true'
     container_name: moontv
     restart: unless-stopped
     ports:
