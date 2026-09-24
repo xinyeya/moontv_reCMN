@@ -1,10 +1,11 @@
 /* eslint-disable no-console,@typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from 'next/server';
 
+import { detectClientDevice, recordActivity } from '@/lib/activity';
 import { getConfig } from '@/lib/config';
 import { db } from '@/lib/db';
 
-export const runtime = 'edge';
+export const runtime = 'nodejs';
 
 // 读取存储类型环境变量，默认 localstorage
 const STORAGE_TYPE =
@@ -124,12 +125,18 @@ export async function POST(req: NextRequest) {
     }
 
     // 数据库 / redis 模式——校验用户名并尝试连接数据库
-    const { username, password } = await req.json();
+    const credentials = await req.json();
+    const username =
+      typeof credentials.username === 'string'
+        ? credentials.username.trim()
+        : '';
+    const password =
+      typeof credentials.password === 'string' ? credentials.password : '';
 
-    if (!username || typeof username !== 'string') {
+    if (!username) {
       return NextResponse.json({ error: '用户名不能为空' }, { status: 400 });
     }
-    if (!password || typeof password !== 'string') {
+    if (!password) {
       return NextResponse.json({ error: '密码不能为空' }, { status: 400 });
     }
 
@@ -138,8 +145,17 @@ export async function POST(req: NextRequest) {
       username === process.env.USERNAME &&
       password === process.env.PASSWORD
     ) {
+      const config = await getConfig();
+      const owner = config.UserConfig.Users.find(
+        (item) => item.username === username
+      );
+      if (owner) {
+        owner.lastLoginAt = Date.now();
+        owner.lastLoginDevice = detectClientDevice(req);
+        await db.saveAdminConfig(config);
+      }
       // 验证成功，设置认证cookie
-      const response = NextResponse.json({ ok: true });
+      const response = NextResponse.json({ ok: true, username, role: 'owner' });
       const cookieValue = await generateAuthCookie(
         username,
         password,
@@ -156,6 +172,8 @@ export async function POST(req: NextRequest) {
         httpOnly: false, // PWA 需要客户端可访问
         secure: false, // 根据协议自动设置
       });
+
+      await recordActivity(username, req, { action: 'login' });
 
       return response;
     } else if (username === process.env.USERNAME) {
@@ -179,7 +197,16 @@ export async function POST(req: NextRequest) {
       }
 
       // 验证成功，设置认证cookie
-      const response = NextResponse.json({ ok: true });
+      if (user) {
+        user.lastLoginAt = Date.now();
+        user.lastLoginDevice = detectClientDevice(req);
+        await db.saveAdminConfig(config);
+      }
+      const response = NextResponse.json({
+        ok: true,
+        username,
+        role: user?.role || 'user',
+      });
       const cookieValue = await generateAuthCookie(
         username,
         password,
@@ -196,6 +223,8 @@ export async function POST(req: NextRequest) {
         httpOnly: false, // PWA 需要客户端可访问
         secure: false, // 根据协议自动设置
       });
+
+      await recordActivity(username, req, { action: 'login' });
 
       return response;
     } catch (err) {

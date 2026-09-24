@@ -7,7 +7,7 @@ import { getConfig } from '@/lib/config';
 import { getStorage } from '@/lib/db';
 import { IStorage } from '@/lib/types';
 
-export const runtime = 'edge';
+export const runtime = 'nodejs';
 
 // 支持的操作类型
 const ACTIONS = [
@@ -17,6 +17,7 @@ const ACTIONS = [
   'setAdmin',
   'cancelAdmin',
   'setAllowRegister',
+  'setRequireLogin',
   'changePassword',
   'deleteUser',
 ] as const;
@@ -45,11 +46,13 @@ export async function POST(request: NextRequest) {
       targetUsername, // 目标用户名
       targetPassword, // 目标用户密码（仅在添加用户时需要）
       allowRegister,
+      requireLogin,
       action,
     } = body as {
       targetUsername?: string;
       targetPassword?: string;
       allowRegister?: boolean;
+      requireLogin?: boolean;
       action?: (typeof ACTIONS)[number];
     };
 
@@ -57,12 +60,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: '参数格式错误' }, { status: 400 });
     }
 
-    if (action !== 'setAllowRegister' && !targetUsername) {
+    if (
+      action !== 'setAllowRegister' &&
+      action !== 'setRequireLogin' &&
+      !targetUsername
+    ) {
       return NextResponse.json({ error: '缺少目标用户名' }, { status: 400 });
     }
 
     if (
       action !== 'setAllowRegister' &&
+      action !== 'setRequireLogin' &&
       action !== 'changePassword' &&
       action !== 'deleteUser' &&
       username === targetUsername
@@ -113,15 +121,42 @@ export async function POST(request: NextRequest) {
       }
       adminConfig.UserConfig.AllowRegister = allowRegister;
       // 保存后直接返回成功（走后面的统一保存逻辑）
+    } else if (action === 'setRequireLogin') {
+      if (operatorRole !== 'owner') {
+        return NextResponse.json(
+          { error: '仅站长可修改前置登录设置' },
+          { status: 401 }
+        );
+      }
+      if (typeof requireLogin !== 'boolean') {
+        return NextResponse.json({ error: '参数格式错误' }, { status: 400 });
+      }
+      adminConfig.UserConfig.RequireLogin = requireLogin;
     } else {
       switch (action) {
         case 'add': {
+          if (
+            targetUsername!.length < 2 ||
+            targetUsername!.length > 24 ||
+            /\s|[<>"'`]/.test(targetUsername!)
+          ) {
+            return NextResponse.json(
+              { error: '用户名需为2-24个字符，不能包含空格或特殊符号' },
+              { status: 400 }
+            );
+          }
           if (targetEntry) {
             return NextResponse.json({ error: '用户已存在' }, { status: 400 });
           }
           if (!targetPassword) {
             return NextResponse.json(
               { error: '缺少目标用户密码' },
+              { status: 400 }
+            );
+          }
+          if (targetPassword.length < 6 || targetPassword.length > 128) {
+            return NextResponse.json(
+              { error: '密码长度需要在6-128个字符之间' },
               { status: 400 }
             );
           }
@@ -136,6 +171,7 @@ export async function POST(request: NextRequest) {
           adminConfig.UserConfig.Users.push({
             username: targetUsername!,
             role: 'user',
+            createdAt: Date.now(),
           });
           targetEntry =
             adminConfig.UserConfig.Users[
@@ -233,6 +269,12 @@ export async function POST(request: NextRequest) {
           }
           if (!targetPassword) {
             return NextResponse.json({ error: '缺少新密码' }, { status: 400 });
+          }
+          if (targetPassword.length < 6 || targetPassword.length > 128) {
+            return NextResponse.json(
+              { error: '密码长度需要在6-128个字符之间' },
+              { status: 400 }
+            );
           }
 
           // 权限检查：不允许修改站长密码

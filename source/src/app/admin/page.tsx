@@ -24,6 +24,7 @@ import { CSS } from '@dnd-kit/utilities';
 import {
   ChevronDown,
   ChevronUp,
+  Eye,
   FolderOpen,
   Settings,
   Users,
@@ -36,6 +37,8 @@ import Swal from 'sweetalert2';
 import { AdminConfig, AdminConfigResult } from '@/lib/admin.types';
 import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
 
+import { InviteManager } from '@/components/admin/InviteManager';
+import { UserDataModal } from '@/components/admin/UserDataModal';
 import PageLayout from '@/components/PageLayout';
 
 // 统一弹窗方法（必须在首次使用前定义）
@@ -129,7 +132,9 @@ interface UserConfigProps {
 const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
   const [userSettings, setUserSettings] = useState({
     enableRegistration: false,
+    requireLogin: true,
   });
+  const [selectedDataUser, setSelectedDataUser] = useState<string | null>(null);
   const [showAddUserForm, setShowAddUserForm] = useState(false);
   const [showChangePasswordForm, setShowChangePasswordForm] = useState(false);
   const [newUser, setNewUser] = useState({
@@ -156,6 +161,7 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
     if (config?.UserConfig) {
       setUserSettings({
         enableRegistration: config.UserConfig.AllowRegister,
+        requireLogin: config.UserConfig.RequireLogin,
       });
     }
   }, [config]);
@@ -185,6 +191,28 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
       showError(err instanceof Error ? err.message : '操作失败');
       // revert toggle UI
       setUserSettings((prev) => ({ ...prev, enableRegistration: !value }));
+    }
+  };
+
+  const toggleRequireLogin = async (value: boolean) => {
+    try {
+      setUserSettings((prev) => ({ ...prev, requireLogin: value }));
+      const res = await fetch('/api/admin/user', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'setRequireLogin',
+          requireLogin: value,
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || `操作失败: ${res.status}`);
+      }
+      await refreshConfig();
+    } catch (err) {
+      showError(err instanceof Error ? err.message : '操作失败');
+      setUserSettings((prev) => ({ ...prev, requireLogin: !value }));
     }
   };
 
@@ -231,7 +259,7 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
   const handleDeleteUser = async (username: string) => {
     const { isConfirmed } = await Swal.fire({
       title: '确认删除用户',
-      text: `删除用户 ${username} 将同时删除其搜索历史、播放记录和收藏夹，此操作不可恢复！`,
+      text: `删除用户 ${username} 将同时删除其搜索历史、播放记录、收藏、下载记录和行为日志，此操作不可恢复！`,
       icon: 'warning',
       showCancelButton: true,
       confirmButtonText: '确认删除',
@@ -354,7 +382,32 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
             />
           </button>
         </div>
+        <div className='mt-4 flex items-center justify-between border-t border-gray-200 pt-4 dark:border-gray-700'>
+          <div>
+            <div className='text-gray-700 dark:text-gray-300'>开启前置登录</div>
+            <div className='mt-1 text-xs text-gray-500 dark:text-gray-400'>
+              关闭后游客可以浏览，收藏、历史和管理功能仍需登录。
+            </div>
+          </div>
+          <button
+            onClick={() => toggleRequireLogin(!userSettings.requireLogin)}
+            disabled={role !== 'owner'}
+            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+              userSettings.requireLogin
+                ? 'bg-green-600'
+                : 'bg-gray-200 dark:bg-gray-700'
+            } ${role !== 'owner' ? 'cursor-not-allowed opacity-50' : ''}`}
+          >
+            <span
+              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                userSettings.requireLogin ? 'translate-x-6' : 'translate-x-1'
+              }`}
+            />
+          </button>
+        </div>
       </div>
+
+      <InviteManager />
 
       {/* 用户列表 */}
       <div>
@@ -557,6 +610,12 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
                           </span>
                         </td>
                         <td className='px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2'>
+                          <button
+                            onClick={() => setSelectedDataUser(user.username)}
+                            className='inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium bg-green-100 text-green-800 hover:bg-green-200 dark:bg-green-900/40 dark:text-green-200 transition-colors'
+                          >
+                            <Eye size={13} /> 查看数据
+                          </button>
                           {/* 修改密码按钮 */}
                           {canChangePassword && (
                             <button
@@ -628,6 +687,12 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
           </table>
         </div>
       </div>
+      {selectedDataUser && (
+        <UserDataModal
+          username={selectedDataUser}
+          onClose={() => setSelectedDataUser(null)}
+        />
+      )}
     </div>
   );
 };

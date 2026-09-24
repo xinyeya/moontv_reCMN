@@ -6,6 +6,7 @@ import { AlertCircle, CheckCircle } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 
+import { migrateLegacyLocalDataToCloud } from '@/lib/db.client';
 import { checkForUpdates, CURRENT_VERSION, UpdateStatus } from '@/lib/version';
 
 import { useSite } from '@/components/SiteProvider';
@@ -72,6 +73,8 @@ function LoginPageClient() {
   const searchParams = useSearchParams();
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
+  const [inviteCode, setInviteCode] = useState('');
+  const [mode, setMode] = useState<'login' | 'register'>('login');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [shouldAskUsername, setShouldAskUsername] = useState(false);
@@ -93,6 +96,11 @@ function LoginPageClient() {
     e.preventDefault();
     setError(null);
 
+    if (mode === 'register' && shouldAskUsername && enableRegister) {
+      await handleRegister();
+      return;
+    }
+
     if (!password || (shouldAskUsername && !username)) return;
 
     try {
@@ -107,6 +115,7 @@ function LoginPageClient() {
       });
 
       if (res.ok) {
+        await migrateLegacyLocalDataToCloud().catch(() => undefined);
         const redirect = searchParams.get('redirect') || '/';
         router.replace(redirect);
       } else if (res.status === 401) {
@@ -125,17 +134,18 @@ function LoginPageClient() {
   // 处理注册逻辑
   const handleRegister = async () => {
     setError(null);
-    if (!password || !username) return;
+    if (!password || !username || !inviteCode) return;
 
     try {
       setLoading(true);
       const res = await fetch('/api/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify({ username, password, inviteCode }),
       });
 
       if (res.ok) {
+        await migrateLegacyLocalDataToCloud().catch(() => undefined);
         const redirect = searchParams.get('redirect') || '/';
         router.replace(redirect);
       } else {
@@ -158,7 +168,39 @@ function LoginPageClient() {
         <h1 className='text-green-600 tracking-tight text-center text-3xl font-extrabold mb-8 bg-clip-text drop-shadow-sm'>
           {siteName}
         </h1>
-        <form onSubmit={handleSubmit} className='space-y-8'>
+        {shouldAskUsername && enableRegister && (
+          <div className='mb-6 grid grid-cols-2 rounded-xl bg-gray-100/80 p-1 dark:bg-zinc-800/80'>
+            <button
+              type='button'
+              onClick={() => {
+                setMode('login');
+                setError(null);
+              }}
+              className={`rounded-lg py-2 text-sm font-semibold transition-colors ${
+                mode === 'login'
+                  ? 'bg-white text-green-700 shadow dark:bg-zinc-700 dark:text-green-300'
+                  : 'text-gray-500 dark:text-gray-400'
+              }`}
+            >
+              登录
+            </button>
+            <button
+              type='button'
+              onClick={() => {
+                setMode('register');
+                setError(null);
+              }}
+              className={`rounded-lg py-2 text-sm font-semibold transition-colors ${
+                mode === 'register'
+                  ? 'bg-white text-blue-700 shadow dark:bg-zinc-700 dark:text-blue-300'
+                  : 'text-gray-500 dark:text-gray-400'
+              }`}
+            >
+              注册
+            </button>
+          </div>
+        )}
+        <form onSubmit={handleSubmit} className='space-y-5'>
           {shouldAskUsername && (
             <div>
               <label htmlFor='username' className='sr-only'>
@@ -191,42 +233,52 @@ function LoginPageClient() {
             />
           </div>
 
+          {mode === 'register' && shouldAskUsername && enableRegister && (
+            <div>
+              <label htmlFor='inviteCode' className='sr-only'>
+                邀请码
+              </label>
+              <input
+                id='inviteCode'
+                type='text'
+                autoComplete='off'
+                className='block w-full rounded-lg border-0 py-3 px-4 uppercase text-gray-900 dark:text-gray-100 shadow-sm ring-1 ring-white/60 dark:ring-white/20 placeholder:text-gray-500 dark:placeholder:text-gray-400 focus:ring-2 focus:ring-blue-500 focus:outline-none sm:text-base bg-white/60 dark:bg-zinc-800/60 backdrop-blur'
+                placeholder='输入邀请码（必填）'
+                value={inviteCode}
+                onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
+              />
+              <p className='mt-2 text-xs text-gray-500 dark:text-gray-400'>
+                邀请码可以重复使用，请向管理员获取。
+              </p>
+            </div>
+          )}
+
           {error && (
             <p className='text-sm text-red-600 dark:text-red-400'>{error}</p>
           )}
 
-          {/* 登录 / 注册按钮 */}
-          {shouldAskUsername && enableRegister ? (
-            <div className='flex gap-4'>
-              <button
-                type='button'
-                onClick={handleRegister}
-                disabled={!password || !username || loading}
-                className='flex-1 inline-flex justify-center rounded-lg bg-blue-600 py-3 text-base font-semibold text-white shadow-lg transition-all duration-200 hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50'
-              >
-                {loading ? '注册中...' : '注册'}
-              </button>
-              <button
-                type='submit'
-                disabled={
-                  !password || loading || (shouldAskUsername && !username)
-                }
-                className='flex-1 inline-flex justify-center rounded-lg bg-green-600 py-3 text-base font-semibold text-white shadow-lg transition-all duration-200 hover:from-green-600 hover:to-blue-600 disabled:cursor-not-allowed disabled:opacity-50'
-              >
-                {loading ? '登录中...' : '登录'}
-              </button>
-            </div>
-          ) : (
-            <button
-              type='submit'
-              disabled={
-                !password || loading || (shouldAskUsername && !username)
-              }
-              className='inline-flex w-full justify-center rounded-lg bg-green-600 py-3 text-base font-semibold text-white shadow-lg transition-all duration-200 hover:from-green-600 hover:to-blue-600 disabled:cursor-not-allowed disabled:opacity-50'
-            >
-              {loading ? '登录中...' : '登录'}
-            </button>
-          )}
+          <button
+            type='submit'
+            disabled={
+              !password ||
+              loading ||
+              (shouldAskUsername && !username) ||
+              (mode === 'register' && !inviteCode)
+            }
+            className={`inline-flex w-full justify-center rounded-lg py-3 text-base font-semibold text-white shadow-lg transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+              mode === 'register'
+                ? 'bg-blue-600 hover:bg-blue-700'
+                : 'bg-green-600 hover:bg-green-700'
+            }`}
+          >
+            {loading
+              ? mode === 'register'
+                ? '注册中...'
+                : '登录中...'
+              : mode === 'register'
+              ? '使用邀请码注册'
+              : '登录'}
+          </button>
         </form>
       </div>
 

@@ -218,6 +218,7 @@ networks:
 | UPSTASH_URL                       | upstash redis 连接 url                       | 连接 url                         | 空                                                                                                                         |
 | UPSTASH_TOKEN                     | upstash redis 连接 token                     | 连接 token                       | 空                                                                                                                         |
 | NEXT_PUBLIC_ENABLE_REGISTER       | 是否开放注册，仅在非 localstorage 部署时生效 | true / false                     | false                                                                                                                      |
+| NEXT_PUBLIC_REQUIRE_LOGIN         | 是否默认开启前置登录，仅首次初始化时使用     | true / false                     | true                                                                                                                       |
 | NEXT_PUBLIC_SEARCH_MAX_PAGE       | 搜索接口可拉取的最大页数                     | 1-50                             | 5                                                                                                                          |
 | NEXT_PUBLIC_IMAGE_PROXY           | 默认的浏览器端图片代理                       | url prefix                       | (空)                                                                                                                       |
 | NEXT_PUBLIC_DOUBAN_PROXY          | 默认的浏览器端豆瓣数据代理                   | url prefix                       | (空)                                                                                                                       |
@@ -279,6 +280,8 @@ MoonTV 支持标准的苹果 CMS V10 API 格式。
 设置环境变量 USERNAME 和 PASSWORD 即为站长用户，站长可设置用户为管理员
 
 站长或管理员访问 `/admin` 即可进行管理员配置
+
+猫影增强版还支持可重复使用的邀请码、用户封禁、用户数据查看、旧本地数据自动迁移和移动端下载记录接口，部署方式见 `猫影_账号与云同步部署说明.md`。
 
 ## AndroidTV 使用
 

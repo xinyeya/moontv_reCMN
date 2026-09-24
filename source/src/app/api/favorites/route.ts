@@ -2,12 +2,13 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 
+import { detectClientDevice, recordActivity } from '@/lib/activity';
 import { getAuthInfoFromCookie } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
 import { db } from '@/lib/db';
 import { Favorite } from '@/lib/types';
 
-export const runtime = 'edge';
+export const runtime = 'nodejs';
 
 /**
  * GET /api/favorites
@@ -114,10 +115,19 @@ export async function POST(request: NextRequest) {
 
     const finalFavorite = {
       ...favorite,
+      source,
+      device: detectClientDevice(request),
       save_time: favorite.save_time ?? Date.now(),
     } as Favorite;
 
     await db.saveFavorite(authInfo.username, source, id, finalFavorite);
+    await recordActivity(authInfo.username, request, {
+      action: 'favorite',
+      title: finalFavorite.title,
+      source,
+      source_name: finalFavorite.source_name,
+      media_id: id,
+    });
 
     return NextResponse.json({ success: true }, { status: 200 });
   } catch (err) {

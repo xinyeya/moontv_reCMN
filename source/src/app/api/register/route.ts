@@ -1,10 +1,11 @@
 /* eslint-disable no-console,@typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from 'next/server';
 
+import { detectClientDevice, recordActivity } from '@/lib/activity';
 import { getConfig } from '@/lib/config';
 import { db } from '@/lib/db';
 
-export const runtime = 'edge';
+export const runtime = 'nodejs';
 
 // 读取存储类型环境变量，默认 localstorage
 const STORAGE_TYPE =
@@ -74,13 +75,49 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: '当前未开放注册' }, { status: 400 });
     }
 
-    const { username, password } = await req.json();
+    const body = await req.json();
+    const username =
+      typeof body.username === 'string' ? body.username.trim() : '';
+    const password = typeof body.password === 'string' ? body.password : '';
+    const inviteCode =
+      typeof body.inviteCode === 'string'
+        ? body.inviteCode.trim().toUpperCase()
+        : '';
 
-    if (!username || typeof username !== 'string') {
+    if (!username) {
       return NextResponse.json({ error: '用户名不能为空' }, { status: 400 });
     }
-    if (!password || typeof password !== 'string') {
+    if (
+      username.length < 2 ||
+      username.length > 24 ||
+      /\s|[<>"'`]/.test(username)
+    ) {
+      return NextResponse.json(
+        { error: '用户名需为2-24个字符，不能包含空格或特殊符号' },
+        { status: 400 }
+      );
+    }
+    if (!password) {
       return NextResponse.json({ error: '密码不能为空' }, { status: 400 });
+    }
+    if (password.length < 6 || password.length > 128) {
+      return NextResponse.json(
+        { error: '密码长度需要在6-128个字符之间' },
+        { status: 400 }
+      );
+    }
+    if (!inviteCode) {
+      return NextResponse.json({ error: '邀请码不能为空' }, { status: 400 });
+    }
+
+    const invite = config.UserConfig.InviteCodes.find(
+      (item) => item.code.toUpperCase() === inviteCode && item.enabled
+    );
+    if (!invite) {
+      return NextResponse.json(
+        { error: '邀请码无效或已停用' },
+        { status: 400 }
+      );
     }
 
     // 检查是否和管理员重复
@@ -101,11 +138,16 @@ export async function POST(req: NextRequest) {
       config.UserConfig.Users.push({
         username,
         role: 'user',
+        createdAt: Date.now(),
+        lastLoginAt: Date.now(),
+        lastLoginDevice: detectClientDevice(req),
       });
+      invite.useCount += 1;
+      invite.lastUsedAt = Date.now();
       await db.saveAdminConfig(config);
 
       // 注册成功，设置认证cookie
-      const response = NextResponse.json({ ok: true });
+      const response = NextResponse.json({ ok: true, username, role: 'user' });
       const cookieValue = await generateAuthCookie(username);
       const expires = new Date();
       expires.setDate(expires.getDate() + 7); // 7天过期
@@ -117,6 +159,8 @@ export async function POST(req: NextRequest) {
         httpOnly: false, // PWA 需要客户端可访问
         secure: false, // 根据协议自动设置
       });
+
+      await recordActivity(username, req, { action: 'register' });
 
       return response;
     } catch (err) {

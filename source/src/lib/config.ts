@@ -48,6 +48,17 @@ export const API_CONFIG = {
 let fileConfig: ConfigFileStruct;
 let cachedConfig: AdminConfig;
 
+function normalizeAdminConfig(config: AdminConfig): AdminConfig {
+  config.UserConfig = config.UserConfig || ({} as AdminConfig['UserConfig']);
+  config.UserConfig.AllowRegister = Boolean(config.UserConfig.AllowRegister);
+  config.UserConfig.RequireLogin =
+    config.UserConfig.RequireLogin ??
+    process.env.NEXT_PUBLIC_REQUIRE_LOGIN !== 'false';
+  config.UserConfig.InviteCodes = config.UserConfig.InviteCodes || [];
+  config.UserConfig.Users = config.UserConfig.Users || [];
+  return config;
+}
+
 async function initConfig() {
   if (cachedConfig) {
     return;
@@ -94,6 +105,7 @@ async function initConfig() {
       const customCategories = fileConfig.custom_category || [];
 
       if (adminConfig) {
+        normalizeAdminConfig(adminConfig);
         // 补全 SourceConfig
         const sourceConfigMap = new Map(
           (adminConfig.SourceConfig || []).map((s) => [s.key, s])
@@ -206,6 +218,8 @@ async function initConfig() {
           },
           UserConfig: {
             AllowRegister: process.env.NEXT_PUBLIC_ENABLE_REGISTER === 'true',
+            RequireLogin: process.env.NEXT_PUBLIC_REQUIRE_LOGIN !== 'false',
+            InviteCodes: [],
             Users: allUsers as any,
           },
           SourceConfig: apiSiteEntries.map(([key, site]) => ({
@@ -254,6 +268,8 @@ async function initConfig() {
       },
       UserConfig: {
         AllowRegister: process.env.NEXT_PUBLIC_ENABLE_REGISTER === 'true',
+        RequireLogin: process.env.NEXT_PUBLIC_REQUIRE_LOGIN !== 'false',
+        InviteCodes: [],
         Users: [],
       },
       SourceConfig: Object.entries(fileConfig.api_site).map(([key, site]) => ({
@@ -280,7 +296,7 @@ export async function getConfig(): Promise<AdminConfig> {
   const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';
   if (process.env.DOCKER_ENV === 'true' || storageType === 'localstorage') {
     await initConfig();
-    return cachedConfig;
+    return normalizeAdminConfig(cachedConfig);
   }
   // 非 docker 环境且 DB 存储，直接读 db 配置
   const storage = getStorage();
@@ -289,6 +305,7 @@ export async function getConfig(): Promise<AdminConfig> {
     adminConfig = await (storage as any).getAdminConfig();
   }
   if (adminConfig) {
+    normalizeAdminConfig(adminConfig);
     // 确保 CustomCategories 被初始化
     if (!adminConfig.CustomCategories) {
       adminConfig.CustomCategories = [];
@@ -443,6 +460,8 @@ export async function resetConfig() {
     },
     UserConfig: {
       AllowRegister: process.env.NEXT_PUBLIC_ENABLE_REGISTER === 'true',
+      RequireLogin: process.env.NEXT_PUBLIC_REQUIRE_LOGIN !== 'false',
+      InviteCodes: [],
       Users: allUsers as any,
     },
     SourceConfig: apiSiteEntries.map(([key, site]) => ({

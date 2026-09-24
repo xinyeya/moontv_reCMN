@@ -1,0 +1,41 @@
+services:
+  moontv:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: moontv
+    restart: unless-stopped
+    ports:
+      - '3200:3000'
+    environment:
+      USERNAME: admin
+      PASSWORD: change-this-owner-password
+      NEXT_PUBLIC_STORAGE_TYPE: redis
+      REDIS_URL: redis://moontv-redis:6379
+      NEXT_PUBLIC_ENABLE_REGISTER: 'true'
+      NEXT_PUBLIC_REQUIRE_LOGIN: 'true'
+      SITE_NAME: 猫影
+    depends_on:
+      moontv-redis:
+        condition: service_healthy
+    networks:
+      - moontv-network
+
+  moontv-redis:
+    image: redis:7-alpine
+    container_name: moontv-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - ./redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - moontv-network
+
+networks:
+  moontv-network:
+    driver: bridge

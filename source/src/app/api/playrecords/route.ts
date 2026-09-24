@@ -2,12 +2,13 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 
+import { detectClientDevice } from '@/lib/activity';
 import { getAuthInfoFromCookie } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
 import { db } from '@/lib/db';
 import { PlayRecord } from '@/lib/types';
 
-export const runtime = 'edge';
+export const runtime = 'nodejs';
 
 export async function GET(request: NextRequest) {
   try {
@@ -87,6 +88,8 @@ export async function POST(request: NextRequest) {
 
     const finalRecord = {
       ...record,
+      source,
+      device: detectClientDevice(request),
       save_time: record.save_time ?? Date.now(),
     } as PlayRecord;
 

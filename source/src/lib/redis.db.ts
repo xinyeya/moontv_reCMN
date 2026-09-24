@@ -3,7 +3,15 @@
 import { createClient, RedisClientType } from 'redis';
 
 import { AdminConfig } from './admin.types';
-import { Favorite, IStorage, PlayRecord, SkipConfig } from './types';
+import { hashPassword, verifyPassword } from './password';
+import {
+  ActivityLog,
+  DownloadRecord,
+  Favorite,
+  IStorage,
+  PlayRecord,
+  SkipConfig,
+} from './types';
 
 // 搜索历史最大条数
 const SEARCH_HISTORY_LIMIT = 20;
@@ -168,8 +176,8 @@ export class RedisStorage implements IStorage {
   }
 
   async registerUser(userName: string, password: string): Promise<void> {
-    // 简单存储明文密码，生产环境应加密
-    await withRetry(() => this.client.set(this.userPwdKey(userName), password));
+    const hashed = await hashPassword(password);
+    await withRetry(() => this.client.set(this.userPwdKey(userName), hashed));
   }
 
   async verifyUser(userName: string, password: string): Promise<boolean> {
@@ -177,8 +185,11 @@ export class RedisStorage implements IStorage {
       this.client.get(this.userPwdKey(userName))
     );
     if (stored === null) return false;
-    // 确保比较时都是字符串类型
-    return ensureString(stored) === password;
+    const result = await verifyPassword(password, ensureString(stored));
+    if (result.valid && result.needsUpgrade) {
+      await this.changePassword(userName, password);
+    }
+    return result.valid;
   }
 
   // 检查用户是否存在
@@ -192,10 +203,8 @@ export class RedisStorage implements IStorage {
 
   // 修改用户密码
   async changePassword(userName: string, newPassword: string): Promise<void> {
-    // 简单存储明文密码，生产环境应加密
-    await withRetry(() =>
-      this.client.set(this.userPwdKey(userName), newPassword)
-    );
+    const hashed = await hashPassword(newPassword);
+    await withRetry(() => this.client.set(this.userPwdKey(userName), hashed));
   }
 
   // 删除用户及其所有数据
@@ -231,6 +240,14 @@ export class RedisStorage implements IStorage {
     );
     if (skipConfigKeys.length > 0) {
       await withRetry(() => this.client.del(skipConfigKeys));
+    }
+
+    await withRetry(() => this.client.del(this.activityKey(userName)));
+    const downloadKeys = await withRetry(() =>
+      this.client.keys(`u:${userName}:download:*`)
+    );
+    if (downloadKeys.length > 0) {
+      await withRetry(() => this.client.del(downloadKeys));
     }
   }
 
@@ -361,6 +378,69 @@ export class RedisStorage implements IStorage {
     });
 
     return configs;
+  }
+
+  // ---------- 行为审计 ----------
+  private activityKey(user: string) {
+    return `u:${user}:activities`;
+  }
+
+  async addActivityLog(userName: string, log: ActivityLog): Promise<void> {
+    const key = this.activityKey(userName);
+    await withRetry(() => this.client.lPush(key, JSON.stringify(log)));
+    await withRetry(() => this.client.lTrim(key, 0, 999));
+  }
+
+  async getActivityLogs(userName: string, limit = 200): Promise<ActivityLog[]> {
+    const values = await withRetry(() =>
+      this.client.lRange(this.activityKey(userName), 0, Math.max(0, limit - 1))
+    );
+    return values.flatMap((value) => {
+      try {
+        return [JSON.parse(value) as ActivityLog];
+      } catch {
+        return [];
+      }
+    });
+  }
+
+  // ---------- 移动端下载记录 ----------
+  private downloadKey(user: string, id: string) {
+    return `u:${user}:download:${encodeURIComponent(id)}`;
+  }
+
+  async saveDownloadRecord(
+    userName: string,
+    record: DownloadRecord
+  ): Promise<void> {
+    await withRetry(() =>
+      this.client.set(
+        this.downloadKey(userName, record.id),
+        JSON.stringify(record)
+      )
+    );
+  }
+
+  async getDownloadRecords(userName: string): Promise<DownloadRecord[]> {
+    const keys = await withRetry(() =>
+      this.client.keys(`u:${userName}:download:*`)
+    );
+    if (keys.length === 0) return [];
+    const values = await withRetry(() => this.client.mGet(keys));
+    return values
+      .flatMap((value) => {
+        if (!value) return [];
+        try {
+          return [JSON.parse(value) as DownloadRecord];
+        } catch {
+          return [];
+        }
+      })
+      .sort((a, b) => b.updated_at - a.updated_at);
+  }
+
+  async deleteDownloadRecord(userName: string, id: string): Promise<void> {
+    await withRetry(() => this.client.del(this.downloadKey(userName, id)));
   }
 }
 

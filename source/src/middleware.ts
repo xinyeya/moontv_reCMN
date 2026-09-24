@@ -4,6 +4,88 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { getAuthInfoFromCookie } from '@/lib/auth';
 
+let cachedRequireLogin = true;
+let requireLoginCachedAt = 0;
+const userActiveCache = new Map<
+  string,
+  { active: boolean; cachedAt: number }
+>();
+
+function internalOrigin(request: NextRequest): string {
+  return process.env.DOCKER_ENV === 'true'
+    ? `http://127.0.0.1:${process.env.PORT || 3000}`
+    : request.nextUrl.origin;
+}
+
+async function getRequireLogin(request: NextRequest): Promise<boolean> {
+  const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';
+  if (storageType === 'localstorage') {
+    return process.env.NEXT_PUBLIC_REQUIRE_LOGIN !== 'false';
+  }
+
+  if (Date.now() - requireLoginCachedAt < 10_000) {
+    return cachedRequireLogin;
+  }
+
+  try {
+    const response = await fetch(
+      new URL('/api/server-config', internalOrigin(request)),
+      {
+        cache: 'no-store',
+      }
+    );
+    if (response.ok) {
+      const data = (await response.json()) as { RequireLogin?: boolean };
+      cachedRequireLogin = data.RequireLogin !== false;
+      requireLoginCachedAt = Date.now();
+    }
+  } catch (error) {
+    console.error('读取前置登录设置失败:', error);
+  }
+  return cachedRequireLogin;
+}
+
+async function isUserActive(
+  request: NextRequest,
+  username: string
+): Promise<boolean> {
+  const cached = userActiveCache.get(username);
+  if (cached && Date.now() - cached.cachedAt < 10_000) return cached.active;
+
+  try {
+    const url = new URL('/api/server-config', internalOrigin(request));
+    url.searchParams.set('username', username);
+    const response = await fetch(url, {
+      cache: 'no-store',
+      headers: {
+        'x-maoying-internal-token': process.env.PASSWORD || '',
+      },
+    });
+    if (!response.ok) return false;
+    const data = (await response.json()) as { UserActive?: boolean };
+    const active = data.UserActive === true;
+    userActiveCache.set(username, { active, cachedAt: Date.now() });
+    return active;
+  } catch (error) {
+    console.error('检查用户状态失败:', error);
+    return false;
+  }
+}
+
+function isAccountProtectedPath(pathname: string): boolean {
+  return [
+    '/admin',
+    '/api/admin',
+    '/api/change-password',
+    '/api/favorites',
+    '/api/playrecords',
+    '/api/searchhistory',
+    '/api/skipconfigs',
+    '/api/migrate',
+    '/api/downloads',
+  ].some((path) => pathname.startsWith(path));
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
@@ -13,6 +95,11 @@ export async function middleware(request: NextRequest) {
   }
 
   const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';
+
+  const requireLogin = await getRequireLogin(request);
+  if (!requireLogin && !isAccountProtectedPath(pathname)) {
+    return NextResponse.next();
+  }
 
   if (!process.env.PASSWORD) {
     // 如果没有设置密码，重定向到警告页面
@@ -40,6 +127,12 @@ export async function middleware(request: NextRequest) {
   if (!authInfo.username || !authInfo.signature) {
     return handleAuthFailure(request, pathname);
   }
+  if (
+    !authInfo.timestamp ||
+    Date.now() - authInfo.timestamp > 8 * 24 * 60 * 60 * 1000
+  ) {
+    return handleAuthFailure(request, pathname);
+  }
 
   // 验证签名（如果存在）
   if (authInfo.signature) {
@@ -51,7 +144,10 @@ export async function middleware(request: NextRequest) {
 
     // 签名验证通过即可
     if (isValidSignature) {
-      return NextResponse.next();
+      if (await isUserActive(request, authInfo.username)) {
+        return NextResponse.next();
+      }
+      return handleAuthFailure(request, pathname);
     }
   }
 
@@ -117,6 +213,7 @@ function handleAuthFailure(
 
 // 判断是否需要跳过认证的路径
 function shouldSkipAuth(pathname: string): boolean {
+  if (pathname === '/mine') return true;
   const skipPaths = [
     '/_next',
     '/favicon.ico',
@@ -125,7 +222,7 @@ function shouldSkipAuth(pathname: string): boolean {
     '/icons/',
     '/logo.png',
     '/screenshot.png',
-    '/app'
+    '/app',
   ];
 
   return skipPaths.some((path) => pathname.startsWith(path));

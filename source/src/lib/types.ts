@@ -12,6 +12,8 @@ export interface PlayRecord {
   total_time: number; // 总进度（秒）
   save_time: number; // 记录保存时间（时间戳）
   search_title: string; // 搜索时使用的标题
+  source?: string;
+  device?: ClientDevice;
 }
 
 // 收藏数据结构
@@ -23,6 +25,47 @@ export interface Favorite {
   cover: string;
   save_time: number; // 记录保存时间（时间戳）
   search_title: string; // 搜索时使用的标题
+  source?: string;
+  device?: ClientDevice;
+}
+
+export type ClientDevice = 'pc' | 'android' | 'other';
+
+export interface DownloadRecord {
+  id: string;
+  media_id: string;
+  episode_id?: string;
+  title: string;
+  episode_title?: string;
+  cover: string;
+  source: string;
+  source_name: string;
+  status:
+    | 'queued'
+    | 'downloading'
+    | 'paused'
+    | 'completed'
+    | 'failed'
+    | 'deleted';
+  progress?: number;
+  downloaded_bytes?: number;
+  total_bytes?: number;
+  device: ClientDevice;
+  created_at: number;
+  updated_at: number;
+  completed_at?: number;
+}
+
+export interface ActivityLog {
+  id: string;
+  action: 'login' | 'register' | 'play' | 'favorite' | 'download';
+  title?: string;
+  source?: string;
+  source_name?: string;
+  media_id?: string;
+  episode?: number | string;
+  device: ClientDevice;
+  created_at: number;
 }
 
 // 存储接口
@@ -79,6 +122,13 @@ export interface IStorage {
   ): Promise<void>;
   deleteSkipConfig(userName: string, source: string, id: string): Promise<void>;
   getAllSkipConfigs(userName: string): Promise<{ [key: string]: SkipConfig }>;
+
+  // 行为审计与移动端下载记录（旧存储适配器可不实现）
+  addActivityLog?(userName: string, log: ActivityLog): Promise<void>;
+  getActivityLogs?(userName: string, limit?: number): Promise<ActivityLog[]>;
+  saveDownloadRecord?(userName: string, record: DownloadRecord): Promise<void>;
+  getDownloadRecords?(userName: string): Promise<DownloadRecord[]>;
+  deleteDownloadRecord?(userName: string, id: string): Promise<void>;
 }
 
 // 搜索结果数据结构

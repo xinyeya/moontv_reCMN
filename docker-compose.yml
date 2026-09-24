@@ -7,6 +7,25 @@ services:
     ports:
       - "3200:3000"
     environment:
+      USERNAME: admin
       PASSWORD: ${MOONTV_PASSWORD}
       SITE_NAME: ${SITE_NAME}
-      NEXT_PUBLIC_STORAGE_TYPE: localstorage
+      NEXT_PUBLIC_STORAGE_TYPE: redis
+      REDIS_URL: redis://moontv-redis:6379
+      NEXT_PUBLIC_ENABLE_REGISTER: 'true'
+      NEXT_PUBLIC_REQUIRE_LOGIN: 'true'
+    depends_on:
+      moontv-redis:
+        condition: service_healthy
+
+  moontv-redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - ./redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20

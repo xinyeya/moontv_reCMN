@@ -10,10 +10,15 @@ export interface AdminConfig {
   };
   UserConfig: {
     AllowRegister: boolean;
+    RequireLogin: boolean;
+    InviteCodes: InviteCode[];
     Users: {
       username: string;
       role: 'user' | 'admin' | 'owner';
       banned?: boolean;
+      createdAt?: number;
+      lastLoginAt?: number;
+      lastLoginDevice?: 'pc' | 'android' | 'other';
     }[];
   };
   SourceConfig: {
@@ -31,6 +36,15 @@ export interface AdminConfig {
     from: 'config' | 'custom';
     disabled?: boolean;
   }[];
+}
+
+export interface InviteCode {
+  code: string;
+  enabled: boolean;
+  createdAt: number;
+  createdBy: string;
+  useCount: number;
+  lastUsedAt?: number;
 }
 
 export interface AdminConfigResult {

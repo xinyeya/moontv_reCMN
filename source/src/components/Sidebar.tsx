@@ -2,7 +2,7 @@
 
 'use client';
 
-import { Clover, Film, Home, Menu, Search, Star, Tv } from 'lucide-react';
+import { Clover, Film, Home, Menu, Search, Star, Tv, UserRound } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -231,6 +231,18 @@ const Sidebar = ({ onToggle, activePath = '/' }: SidebarProps) => {
                     搜索
                   </span>
                 )}
+              </Link>
+            </nav>
+
+            <nav className='px-2 mt-2'>
+              <Link
+                href='/mine'
+                onClick={() => setActive('/mine')}
+                aria-current={active.startsWith('/mine') ? 'page' : undefined}
+                className='group flex items-center gap-3 rounded-lg px-2 py-2 pl-4 min-h-[40px] text-gray-700 hover:bg-gray-100/30 hover:text-green-600 aria-[current=page]:bg-green-500/20 aria-[current=page]:text-green-700 dark:text-gray-300 dark:hover:text-green-400 dark:aria-[current=page]:text-green-400'
+              >
+                <UserRound className='h-4 w-4 shrink-0' />
+                {!isCollapsed && <span>我的</span>}
               </Link>
             </nav>
 

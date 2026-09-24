@@ -92,6 +92,13 @@ const STORAGE_TYPE = (() => {
   return raw;
 })();
 
+function shouldUseRemoteStorage(): boolean {
+  return (
+    STORAGE_TYPE !== 'localstorage' &&
+    Boolean(getAuthInfoFromBrowserCookie()?.username)
+  );
+}
+
 // ---------------- 搜索历史相关常量 ----------------
 // 搜索历史最大保存条数
 const SEARCH_HISTORY_LIMIT = 20;
@@ -459,7 +466,7 @@ export async function getAllPlayRecords(): Promise<Record<string, PlayRecord>> {
   }
 
   // 数据库存储模式：使用混合缓存策略（包括 redis、d1、upstash）
-  if (STORAGE_TYPE !== 'localstorage') {
+  if (shouldUseRemoteStorage()) {
     // 优先从缓存获取数据
     const cachedData = cacheManager.getCachedPlayRecords();
 
@@ -524,7 +531,7 @@ export async function savePlayRecord(
   const key = generateStorageKey(source, id);
 
   // 数据库存储模式：乐观更新策略（包括 redis、d1、upstash）
-  if (STORAGE_TYPE !== 'localstorage') {
+  if (shouldUseRemoteStorage()) {
     // 立即更新缓存
     const cachedRecords = cacheManager.getCachedPlayRecords() || {};
     cachedRecords[key] = record;
@@ -587,7 +594,7 @@ export async function deletePlayRecord(
   const key = generateStorageKey(source, id);
 
   // 数据库存储模式：乐观更新策略（包括 redis、d1、upstash）
-  if (STORAGE_TYPE !== 'localstorage') {
+  if (shouldUseRemoteStorage()) {
     // 立即更新缓存
     const cachedRecords = cacheManager.getCachedPlayRecords() || {};
     delete cachedRecords[key];
@@ -648,7 +655,7 @@ export async function getSearchHistory(): Promise<string[]> {
   }
 
   // 数据库存储模式：使用混合缓存策略（包括 redis、d1、upstash）
-  if (STORAGE_TYPE !== 'localstorage') {
+  if (shouldUseRemoteStorage()) {
     // 优先从缓存获取数据
     const cachedData = cacheManager.getCachedSearchHistory();
 
@@ -710,7 +717,7 @@ export async function addSearchHistory(keyword: string): Promise<void> {
   if (!trimmed) return;
 
   // 数据库存储模式：乐观更新策略（包括 redis、d1、upstash）
-  if (STORAGE_TYPE !== 'localstorage') {
+  if (shouldUseRemoteStorage()) {
     // 立即更新缓存
     const cachedHistory = cacheManager.getCachedSearchHistory() || [];
     const newHistory = [trimmed, ...cachedHistory.filter((k) => k !== trimmed)];
@@ -770,7 +777,7 @@ export async function addSearchHistory(keyword: string): Promise<void> {
  */
 export async function clearSearchHistory(): Promise<void> {
   // 数据库存储模式：乐观更新策略（包括 redis、d1、upstash）
-  if (STORAGE_TYPE !== 'localstorage') {
+  if (shouldUseRemoteStorage()) {
     // 立即更新缓存
     cacheManager.cacheSearchHistory([]);
 
@@ -811,7 +818,7 @@ export async function deleteSearchHistory(keyword: string): Promise<void> {
   if (!trimmed) return;
 
   // 数据库存储模式：乐观更新策略（包括 redis、d1、upstash）
-  if (STORAGE_TYPE !== 'localstorage') {
+  if (shouldUseRemoteStorage()) {
     // 立即更新缓存
     const cachedHistory = cacheManager.getCachedSearchHistory() || [];
     const newHistory = cachedHistory.filter((k) => k !== trimmed);
@@ -869,7 +876,7 @@ export async function getAllFavorites(): Promise<Record<string, Favorite>> {
   }
 
   // 数据库存储模式：使用混合缓存策略（包括 redis、d1、upstash）
-  if (STORAGE_TYPE !== 'localstorage') {
+  if (shouldUseRemoteStorage()) {
     // 优先从缓存获取数据
     const cachedData = cacheManager.getCachedFavorites();
 
@@ -934,7 +941,7 @@ export async function saveFavorite(
   const key = generateStorageKey(source, id);
 
   // 数据库存储模式：乐观更新策略（包括 redis、d1、upstash）
-  if (STORAGE_TYPE !== 'localstorage') {
+  if (shouldUseRemoteStorage()) {
     // 立即更新缓存
     const cachedFavorites = cacheManager.getCachedFavorites() || {};
     cachedFavorites[key] = favorite;
@@ -997,7 +1004,7 @@ export async function deleteFavorite(
   const key = generateStorageKey(source, id);
 
   // 数据库存储模式：乐观更新策略（包括 redis、d1、upstash）
-  if (STORAGE_TYPE !== 'localstorage') {
+  if (shouldUseRemoteStorage()) {
     // 立即更新缓存
     const cachedFavorites = cacheManager.getCachedFavorites() || {};
     delete cachedFavorites[key];
@@ -1056,7 +1063,7 @@ export async function isFavorited(
   const key = generateStorageKey(source, id);
 
   // 数据库存储模式：使用混合缓存策略（包括 redis、d1、upstash）
-  if (STORAGE_TYPE !== 'localstorage') {
+  if (shouldUseRemoteStorage()) {
     const cachedFavorites = cacheManager.getCachedFavorites();
 
     if (cachedFavorites) {
@@ -1107,7 +1114,7 @@ export async function isFavorited(
  */
 export async function clearAllPlayRecords(): Promise<void> {
   // 数据库存储模式：乐观更新策略（包括 redis、d1、upstash）
-  if (STORAGE_TYPE !== 'localstorage') {
+  if (shouldUseRemoteStorage()) {
     // 立即更新缓存
     cacheManager.cachePlayRecords({});
 
@@ -1148,7 +1155,7 @@ export async function clearAllPlayRecords(): Promise<void> {
  */
 export async function clearAllFavorites(): Promise<void> {
   // 数据库存储模式：乐观更新策略（包括 redis、d1、upstash）
-  if (STORAGE_TYPE !== 'localstorage') {
+  if (shouldUseRemoteStorage()) {
     // 立即更新缓存
     cacheManager.cacheFavorites({});
 
@@ -1190,7 +1197,7 @@ export async function clearAllFavorites(): Promise<void> {
  * 用于用户登出时清理缓存
  */
 export function clearUserCache(): void {
-  if (STORAGE_TYPE !== 'localstorage') {
+  if (shouldUseRemoteStorage()) {
     cacheManager.clearUserCache();
   }
 }
@@ -1200,7 +1207,7 @@ export function clearUserCache(): void {
  * 强制从服务器重新获取数据并更新缓存
  */
 export async function refreshAllCache(): Promise<void> {
-  if (STORAGE_TYPE === 'localstorage') return;
+  if (!shouldUseRemoteStorage()) return;
 
   try {
     // 并行刷新所有数据
@@ -1264,7 +1271,7 @@ export function getCacheStatus(): {
   hasSkipConfigs: boolean;
   username: string | null;
 } {
-  if (STORAGE_TYPE === 'localstorage') {
+  if (!shouldUseRemoteStorage()) {
     return {
       hasPlayRecords: false,
       hasFavorites: false,
@@ -1327,7 +1334,7 @@ export function subscribeToDataUpdates<T>(
  * 适合在应用启动时调用，提升后续访问速度
  */
 export async function preloadUserData(): Promise<void> {
-  if (STORAGE_TYPE === 'localstorage') return;
+  if (!shouldUseRemoteStorage()) return;
 
   // 检查是否已有有效缓存，避免重复请求
   const status = getCacheStatus();
@@ -1345,6 +1352,69 @@ export async function preloadUserData(): Promise<void> {
     console.warn('预加载用户数据失败:', err);
     triggerGlobalError('预加载用户数据失败');
   });
+}
+
+/**
+ * 将升级账号系统前保存在通用 localStorage key 中的数据合并到当前账号。
+ * 迁移成功后只写入完成标记，不删除原数据，避免升级过程中意外丢失。
+ */
+export async function migrateLegacyLocalDataToCloud(): Promise<{
+  migrated: boolean;
+  details?: Record<string, number>;
+}> {
+  if (typeof window === 'undefined' || !shouldUseRemoteStorage()) {
+    return { migrated: false };
+  }
+
+  const username = getAuthInfoFromBrowserCookie()?.username;
+  if (!username) return { migrated: false };
+
+  const markerKey = `maoying_legacy_migrated_${username}`;
+  const ownerMarkerKey = 'maoying_legacy_migrated_owner';
+  const migratedOwner = localStorage.getItem(ownerMarkerKey);
+  if (migratedOwner && migratedOwner !== username) {
+    return { migrated: false };
+  }
+  if (localStorage.getItem(markerKey)) return { migrated: false };
+
+  const readJson = <T>(key: string, fallback: T): T => {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? (JSON.parse(raw) as T) : fallback;
+    } catch {
+      return fallback;
+    }
+  };
+
+  const playRecords = readJson<Record<string, PlayRecord>>(
+    PLAY_RECORDS_KEY,
+    {}
+  );
+  const favorites = readJson<Record<string, Favorite>>(FAVORITES_KEY, {});
+  const searchHistory = readJson<string[]>(SEARCH_HISTORY_KEY, []);
+
+  if (
+    Object.keys(playRecords).length === 0 &&
+    Object.keys(favorites).length === 0 &&
+    searchHistory.length === 0
+  ) {
+    localStorage.setItem(markerKey, String(Date.now()));
+    localStorage.setItem(ownerMarkerKey, username);
+    return { migrated: false };
+  }
+
+  const response = await fetchWithAuth('/api/migrate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ playRecords, favorites, searchHistory }),
+  });
+  const result = (await response.json()) as {
+    migrated?: Record<string, number>;
+  };
+  localStorage.setItem(markerKey, String(Date.now()));
+  localStorage.setItem(ownerMarkerKey, username);
+  await refreshAllCache();
+  return { migrated: true, details: result.migrated };
 }
 
 // ---------------- 跳过片头片尾配置相关 API ----------------
@@ -1365,7 +1435,7 @@ export async function getSkipConfig(
   const key = generateStorageKey(source, id);
 
   // 数据库存储模式：使用混合缓存策略（包括 redis、d1、upstash）
-  if (STORAGE_TYPE !== 'localstorage') {
+  if (shouldUseRemoteStorage()) {
     // 优先从缓存获取数据
     const cachedData = cacheManager.getCachedSkipConfigs();
 
@@ -1430,7 +1500,7 @@ export async function saveSkipConfig(
   const key = generateStorageKey(source, id);
 
   // 数据库存储模式：乐观更新策略（包括 redis、d1、upstash）
-  if (STORAGE_TYPE !== 'localstorage') {
+  if (shouldUseRemoteStorage()) {
     // 立即更新缓存
     const cachedConfigs = cacheManager.getCachedSkipConfigs() || {};
     cachedConfigs[key] = config;
@@ -1493,7 +1563,7 @@ export async function getAllSkipConfigs(): Promise<Record<string, SkipConfig>> {
   }
 
   // 数据库存储模式：使用混合缓存策略（包括 redis、d1、upstash）
-  if (STORAGE_TYPE !== 'localstorage') {
+  if (shouldUseRemoteStorage()) {
     // 优先从缓存获取数据
     const cachedData = cacheManager.getCachedSkipConfigs();
 
@@ -1557,7 +1627,7 @@ export async function deleteSkipConfig(
   const key = generateStorageKey(source, id);
 
   // 数据库存储模式：乐观更新策略（包括 redis、d1、upstash）
-  if (STORAGE_TYPE !== 'localstorage') {
+  if (shouldUseRemoteStorage()) {
     // 立即更新缓存
     const cachedConfigs = cacheManager.getCachedSkipConfigs() || {};
     delete cachedConfigs[key];

@@ -2,7 +2,15 @@
 
 'use client';
 
-import { KeyRound, LogOut, Settings, Shield, User, X } from 'lucide-react';
+import {
+  KeyRound,
+  LogIn,
+  LogOut,
+  Settings,
+  Shield,
+  User,
+  X,
+} from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -149,6 +157,11 @@ export const UserMenu: React.FC = () => {
     router.push('/admin');
   };
 
+  const handleLogin = () => {
+    const current = window.location.pathname + window.location.search;
+    router.push(`/login?redirect=${encodeURIComponent(current)}`);
+  };
+
   const handleChangePassword = () => {
     setIsOpen(false);
     setIsChangePasswordOpen(true);
@@ -292,9 +305,15 @@ export const UserMenu: React.FC = () => {
   const showAdminPanel =
     authInfo?.role === 'owner' || authInfo?.role === 'admin';
 
+  const isAuthenticated = Boolean(
+    authInfo && (authInfo.username || storageType === 'localstorage')
+  );
+
   // 检查是否显示修改密码按钮
   const showChangePassword =
-    authInfo?.role !== 'owner' && storageType !== 'localstorage';
+    Boolean(authInfo?.username) &&
+    authInfo?.role !== 'owner' &&
+    storageType !== 'localstorage';
 
   // 角色中文映射
   const getRoleText = (role?: string) => {
@@ -337,12 +356,16 @@ export const UserMenu: React.FC = () => {
                     : 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300'
                 }`}
               >
-                {getRoleText(authInfo?.role || 'user')}
+                {isAuthenticated
+                  ? storageType === 'localstorage'
+                    ? '本地用户'
+                    : getRoleText(authInfo?.role)
+                  : '游客'}
               </span>
             </div>
             <div className='flex items-center justify-between'>
               <div className='font-semibold text-gray-900 dark:text-gray-100 text-sm truncate'>
-                {authInfo?.username || 'default'}
+                {authInfo?.username || (isAuthenticated ? 'default' : '未登录')}
               </div>
               <div className='text-[10px] text-gray-400 dark:text-gray-500'>
                 数据存储：
@@ -388,14 +411,23 @@ export const UserMenu: React.FC = () => {
           {/* 分割线 */}
           <div className='my-1 border-t border-gray-200 dark:border-gray-700'></div>
 
-          {/* 登出按钮 */}
-          <button
-            onClick={handleLogout}
-            className='w-full px-3 py-2 text-left flex items-center gap-2.5 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors text-sm'
-          >
-            <LogOut className='w-4 h-4' />
-            <span className='font-medium'>登出</span>
-          </button>
+          {isAuthenticated ? (
+            <button
+              onClick={handleLogout}
+              className='w-full px-3 py-2 text-left flex items-center gap-2.5 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors text-sm'
+            >
+              <LogOut className='w-4 h-4' />
+              <span className='font-medium'>登出</span>
+            </button>
+          ) : (
+            <button
+              onClick={handleLogin}
+              className='w-full px-3 py-2 text-left flex items-center gap-2.5 text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20 transition-colors text-sm'
+            >
+              <LogIn className='w-4 h-4' />
+              <span className='font-medium'>登录 / 注册</span>
+            </button>
+          )}
 
           {/* 分割线 */}
           <div className='my-1 border-t border-gray-200 dark:border-gray-700'></div>
