@@ -140,8 +140,8 @@ export function startCineDownload(media: CineDownloadMedia): boolean {
   return postMessage({ action: 'startDownload', media: { ...media, url } });
 }
 
-/** 整季批量加入 Android 下载队列。 */
-export function startCineSeasonDownload(items: CineDownloadMedia[]): boolean {
+/** 将选中的多集交给 Android 后台分批加入下载队列。 */
+export function startCineBatchDownload(items: CineDownloadMedia[]): boolean {
   const validItems = items.filter(
     (item) => item.url && /^https?:\/\//i.test(item.url)
   );

@@ -33,6 +33,7 @@ export default function MinePage() {
   const [account, setAccount] = useState<Account | null>(null);
   const [storageType, setStorageType] = useState('localstorage');
   const [ready, setReady] = useState(false);
+  const [nativeDownloadsAvailable, setNativeDownloadsAvailable] = useState(false);
 
   useEffect(() => {
     setAccount(getAuthInfoFromBrowserCookie());
@@ -41,6 +42,7 @@ export default function MinePage() {
         .RUNTIME_CONFIG?.STORAGE_TYPE || 'localstorage'
     );
     setReady(true);
+    setNativeDownloadsAvailable(isCineCastAvailable());
   }, []);
 
   const isOwner = account?.role === 'owner' || account?.role === 'admin';
@@ -89,28 +91,45 @@ export default function MinePage() {
         </div>
 
         <div className='mt-8 overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900'>
-          {sections.map(({ href, title, description, icon: Icon }) => (
-            <Link
-              key={href}
-              href={account ? href : `/login?redirect=${encodeURIComponent(href)}`}
-              onClick={(event) => {
-                if (href === '/mine/downloads' && isCineCastAvailable()) {
-                  event.preventDefault();
-                  openCineDownloads();
-                }
-              }}
-              className='flex items-center gap-4 border-b border-gray-100 px-5 py-5 last:border-b-0 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-800'
-            >
-              <div className='flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-green-50 text-green-600 dark:bg-green-900/30 dark:text-green-400'>
-                <Icon className='h-5 w-5' />
-              </div>
-              <div className='min-w-0 flex-1'>
-                <div className='font-semibold text-gray-900 dark:text-white'>{title}</div>
-                <div className='mt-0.5 text-sm text-gray-500 dark:text-gray-400'>{description}</div>
-              </div>
-              <ChevronRight className='h-5 w-5 text-gray-400' />
-            </Link>
-          ))}
+          {sections.map(({ href, title, description, icon: Icon }) => {
+            const content = (
+              <>
+                <div className='flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-green-50 text-green-600 dark:bg-green-900/30 dark:text-green-400'>
+                  <Icon className='h-5 w-5' />
+                </div>
+                <div className='min-w-0 flex-1'>
+                  <div className='font-semibold text-gray-900 dark:text-white'>{title}</div>
+                  <div className='mt-0.5 text-sm text-gray-500 dark:text-gray-400'>
+                    {href === '/mine/downloads' && !nativeDownloadsAvailable
+                      ? '仅猫影安卓客户端可用'
+                      : description}
+                  </div>
+                </div>
+                <ChevronRight className='h-5 w-5 text-gray-400' />
+              </>
+            );
+            const className = 'flex w-full items-center gap-4 border-b border-gray-100 px-5 py-5 text-left last:border-b-0 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-800';
+
+            return href === '/mine/downloads' ? (
+              <button
+                key={href}
+                type='button'
+                disabled={!nativeDownloadsAvailable}
+                onClick={openCineDownloads}
+                className={`${className} disabled:cursor-not-allowed disabled:opacity-60`}
+              >
+                {content}
+              </button>
+            ) : (
+              <Link
+                key={href}
+                href={account ? href : `/login?redirect=${encodeURIComponent(href)}`}
+                className={className}
+              >
+                {content}
+              </Link>
+            );
+          })}
         </div>
 
         {isOwner && (
