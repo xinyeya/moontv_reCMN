@@ -14,6 +14,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
 import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
+import { isCineCastAvailable, openCineDownloads } from '@/lib/cast.client';
 
 import PageLayout from '@/components/PageLayout';
 
@@ -92,6 +93,12 @@ export default function MinePage() {
             <Link
               key={href}
               href={account ? href : `/login?redirect=${encodeURIComponent(href)}`}
+              onClick={(event) => {
+                if (href === '/mine/downloads' && isCineCastAvailable()) {
+                  event.preventDefault();
+                  openCineDownloads();
+                }
+              }}
               className='flex items-center gap-4 border-b border-gray-100 px-5 py-5 last:border-b-0 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-800'
             >
               <div className='flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-green-50 text-green-600 dark:bg-green-900/30 dark:text-green-400'>

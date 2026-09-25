@@ -4,7 +4,7 @@
 
 import Artplayer from 'artplayer';
 import Hls from 'hls.js';
-import { Heart } from 'lucide-react';
+import { Download, Heart } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 
@@ -22,8 +22,12 @@ import {
   subscribeToDataUpdates,
 } from '@/lib/db.client';
 import {
+  CineDownloadMedia,
+  CineDownloadQuality,
   isCineCastAvailable,
   startCineCast,
+  startCineDownload,
+  startCineSeasonDownload,
   subscribeCineCastEvents,
 } from '@/lib/cast.client';
 import { SearchResult } from '@/lib/types';
@@ -64,6 +68,13 @@ function PlayPageClient() {
 
   // 收藏状态
   const [favorited, setFavorited] = useState(false);
+
+  // 安卓离线下载
+  const [downloadDialogOpen, setDownloadDialogOpen] = useState(false);
+  const [downloadQuality, setDownloadQuality] =
+    useState<CineDownloadQuality>('720p');
+  const [downloadWholeSeason, setDownloadWholeSeason] = useState(false);
+  const [downloadSubmitting, setDownloadSubmitting] = useState(false);
 
   // 跳过片头片尾配置
   const [skipConfig, setSkipConfig] = useState<{
@@ -213,6 +224,20 @@ function PlayPageClient() {
     if (!isCineCastAvailable()) return;
 
     return subscribeCineCastEvents((event) => {
+      if (event.event === 'downloadStateChanged') {
+        const player = artPlayerRef.current;
+        if (player && event.message) {
+          player.notice.show = event.message;
+        }
+        if (event.state === 'queued') {
+          setDownloadSubmitting(false);
+          setDownloadDialogOpen(false);
+        } else if (event.state === 'error') {
+          setDownloadSubmitting(false);
+        }
+        return;
+      }
+
       // Android 自动切集后，同步网页标题和选集高亮
       if (event.event === 'castEpisodeChanged') {
         const episodeIndex = Number(event.episodeIndex);
@@ -317,6 +342,99 @@ function PlayPageClient() {
 
     if (!success && player) {
       player.notice.show = '无法启动投屏';
+    }
+  };
+
+  const buildDownloadItems = (wholeSeason: boolean): CineDownloadMedia[] => {
+    const detailData = detailRef.current;
+    if (!detailData?.episodes?.length) return [];
+
+    const title = videoTitleRef.current || detailData.title || '未命名视频';
+    const source = currentSourceRef.current || detailData.source;
+    const mediaId = currentIdRef.current || detailData.id;
+    const indices = wholeSeason
+      ? detailData.episodes.map((_, index) => index)
+      : [currentEpisodeIndexRef.current];
+
+    return indices
+      .filter((index) => Boolean(detailData.episodes[index]))
+      .map((index) => ({
+        url: detailData.episodes[index],
+        title,
+        episodeTitle:
+          detailData.episodes.length > 1 ? `第${index + 1}集` : '',
+        poster: detailData.poster || undefined,
+        source,
+        sourceName: detailData.source_name || source,
+        mediaId,
+        episodeId: detailData.episodes.length > 1 ? String(index + 1) : '',
+        totalEpisodes: detailData.episodes.length,
+        quality: downloadQuality,
+      }));
+  };
+
+  const syncCreatedDownloadRecords = (items: CineDownloadMedia[]) => {
+    void Promise.allSettled(
+      items.map((item) =>
+        fetch('/api/downloads', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: `${item.source}:${item.mediaId}:${item.episodeId || 'movie'}`,
+            media_id: item.mediaId,
+            episode_id: item.episodeId || undefined,
+            title: item.title,
+            episode_title: item.episodeTitle || undefined,
+            cover: item.poster || '',
+            source: item.source,
+            source_name: item.sourceName || item.source,
+            status: 'queued',
+            progress: 0,
+            event: 'created',
+          }),
+        })
+      )
+    );
+  };
+
+  const handleSubmitDownload = () => {
+    if (downloadSubmitting) return;
+    const player = artPlayerRef.current;
+
+    if (!isCineCastAvailable()) {
+      if (player) player.notice.show = '离线下载仅支持猫影安卓客户端';
+      setDownloadDialogOpen(false);
+      return;
+    }
+
+    const items = buildDownloadItems(downloadWholeSeason);
+    if (items.length === 0) {
+      if (player) player.notice.show = '当前没有可下载的视频地址';
+      return;
+    }
+
+    setDownloadSubmitting(true);
+    const success = downloadWholeSeason
+      ? startCineSeasonDownload(items)
+      : startCineDownload(items[0]);
+
+    if (!success) {
+      setDownloadSubmitting(false);
+      if (player) player.notice.show = '无法创建下载任务';
+      return;
+    }
+
+    if (downloadWholeSeason) {
+      // Android 分批准备各集；记录由原生下载状态同步，避免一次发出大量请求。
+      setDownloadSubmitting(false);
+      setDownloadDialogOpen(false);
+    } else {
+      syncCreatedDownloadRecords(items);
+    }
+    if (player) {
+      player.notice.show = downloadWholeSeason
+        ? `已在后台分批创建 ${items.length} 集下载任务`
+        : '正在准备离线下载…';
     }
   };
 
@@ -2129,6 +2247,18 @@ function PlayPageClient() {
                 >
                   <FavoriteIcon filled={favorited} />
                 </button>
+                <button
+                  type='button'
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setDownloadWholeSeason(false);
+                    setDownloadDialogOpen(true);
+                  }}
+                  className='ml-2 flex-shrink-0 rounded-full p-1 text-gray-600 transition hover:bg-green-50 hover:text-green-600 dark:text-gray-300 dark:hover:bg-green-950/40'
+                  title='离线下载'
+                >
+                  <Download className='h-7 w-7 stroke-[1.5]' />
+                </button>
               </h1>
 
               {/* 关键信息行 */}
@@ -2208,6 +2338,95 @@ function PlayPageClient() {
           </div>
         </div>
       </div>
+
+      {downloadDialogOpen && (
+        <div
+          className='fixed inset-0 z-[10000] flex items-center justify-center bg-black/60 px-4 backdrop-blur-sm'
+          onClick={() => !downloadSubmitting && setDownloadDialogOpen(false)}
+        >
+          <div
+            className='w-full max-w-md rounded-2xl border border-gray-200 bg-white p-5 shadow-2xl dark:border-gray-700 dark:bg-gray-900'
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2 className='text-xl font-bold text-gray-900 dark:text-white'>
+              离线下载
+            </h2>
+            <p className='mt-1 text-sm text-gray-500 dark:text-gray-400'>
+              {videoTitle || '当前影片'}
+              {totalEpisodes > 1 && !downloadWholeSeason
+                ? ` · 第${currentEpisodeIndex + 1}集`
+                : ''}
+            </p>
+
+            <div className='mt-5'>
+              <p className='mb-2 text-sm font-medium text-gray-700 dark:text-gray-300'>
+                下载清晰度
+              </p>
+              <div className='grid grid-cols-4 gap-2'>
+                {([
+                  ['480p', '480P'],
+                  ['720p', '720P'],
+                  ['1080p', '1080P'],
+                  ['best', '最高'],
+                ] as Array<[CineDownloadQuality, string]>).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type='button'
+                    onClick={() => setDownloadQuality(value)}
+                    className={`rounded-xl border px-2 py-2 text-sm transition ${
+                      downloadQuality === value
+                        ? 'border-green-600 bg-green-50 font-semibold text-green-700 dark:bg-green-950/40 dark:text-green-400'
+                        : 'border-gray-200 text-gray-600 hover:border-green-400 dark:border-gray-700 dark:text-gray-300'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <p className='mt-2 text-xs text-gray-400'>
+                清晰度取决于当前视频源实际提供的 HLS 码率；普通 MP4 会下载原文件。
+              </p>
+            </div>
+
+            {totalEpisodes > 1 && (
+              <label className='mt-5 flex cursor-pointer items-center gap-3 rounded-xl bg-gray-50 px-4 py-3 dark:bg-gray-800'>
+                <input
+                  type='checkbox'
+                  checked={downloadWholeSeason}
+                  onChange={(event) => setDownloadWholeSeason(event.target.checked)}
+                  className='h-4 w-4 accent-green-600'
+                />
+                <span className='text-sm text-gray-800 dark:text-gray-200'>
+                  整季下载（共 {totalEpisodes} 集）
+                </span>
+              </label>
+            )}
+
+            <div className='mt-6 flex gap-3'>
+              <button
+                type='button'
+                disabled={downloadSubmitting}
+                onClick={() => setDownloadDialogOpen(false)}
+                className='flex-1 rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800'
+              >
+                取消
+              </button>
+              <button
+                type='button'
+                disabled={downloadSubmitting}
+                onClick={handleSubmitDownload}
+                className='flex-1 rounded-xl bg-green-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-60'
+              >
+                {downloadSubmitting
+                  ? '正在创建…'
+                  : downloadWholeSeason
+                    ? `下载 ${totalEpisodes} 集`
+                    : '下载当前'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </PageLayout>
   );
 }

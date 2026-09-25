@@ -90,7 +90,7 @@ export async function POST(request: NextRequest) {
   };
 
   await storage.saveDownloadRecord(username, record);
-  if (body.event === 'created' || status === 'queued') {
+  if (body.event === 'created') {
     await recordActivity(username, request, {
       action: 'download',
       title: record.title,

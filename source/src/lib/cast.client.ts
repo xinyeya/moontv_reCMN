@@ -1,4 +1,4 @@
-// Android WebView 原生投屏桥。
+// Android WebView 原生桥：DLNA 投屏 + 离线下载。
 // 普通浏览器中不会存在 window.CineCastBridge，因此不会影响网页正常使用。
 
 export type CineCastState =
@@ -24,34 +24,38 @@ export interface CineCastMedia {
   episode?: string;
   poster?: string;
   currentTime?: number;
-
-  // 投屏电视剧时把完整播放列表交给 Android
   playlist?: CineCastPlaylistItem[];
   currentIndex?: number;
   autoPlayNext?: boolean;
 }
 
-export interface CineCastEvent {
-  event: string;
-  state?: CineCastState;
-  deviceName?: string;
-  errorCode?: string;
-  message?: string;
-  currentTime?: number;
-  duration?: number;
+export type CineDownloadQuality = '480p' | '720p' | '1080p' | 'best';
+
+export interface CineDownloadMedia {
+  url: string;
+  title: string;
+  episodeTitle?: string;
+  poster?: string;
+  source: string;
+  sourceName?: string;
+  mediaId: string;
+  episodeId?: string;
+  totalEpisodes?: number;
+  quality: CineDownloadQuality;
 }
 
 export interface CineCastEvent {
   event: string;
-  state?: CineCastState;
+  state?: CineCastState | 'preparing' | 'queued' | 'downloading' | 'completed';
   deviceName?: string;
   errorCode?: string;
   message?: string;
   currentTime?: number;
   duration?: number;
-
-  // Android 自动切集后返回的集数索引
   episodeIndex?: number;
+  id?: string;
+  done?: number;
+  total?: number;
 }
 
 type CineCastBridgeMessageEvent = {
@@ -79,16 +83,11 @@ declare global {
 
 function getBridge(): CineCastNativeBridge | null {
   if (typeof window === 'undefined') return null;
-
   const bridge = window.CineCastBridge;
   if (!bridge || typeof bridge.postMessage !== 'function') return null;
-
   return bridge;
 }
 
-/**
- * 当前页面是否运行在 CineCast Android WebView 中。
- */
 export function isCineCastAvailable(): boolean {
   return getBridge() !== null;
 }
@@ -106,25 +105,9 @@ function postMessage(payload: unknown): boolean {
   }
 }
 
-/**
- * 将当前真实媒体 URL 交给 Android 原生层开始 DLNA 投屏。
- */
 export function startCineCast(media: CineCastMedia): boolean {
   const url = media.url?.trim();
-
-  if (!url) {
-    console.warn('[CineCast] 当前没有可投屏的视频地址');
-    return false;
-  }
-
-  // blob: 地址只能在当前浏览器上下文使用，DLNA 设备无法访问。
-  if (url.startsWith('blob:')) {
-    console.warn('[CineCast] blob URL 无法用于 DLNA 投屏:', url);
-    return false;
-  }
-
-  // 第一版只允许可被大屏设备直接请求的 HTTP/HTTPS 地址。
-  if (!/^https?:\/\//i.test(url)) {
+  if (!url || url.startsWith('blob:') || !/^https?:\/\//i.test(url)) {
     console.warn('[CineCast] 不支持的投屏地址:', url);
     return false;
   }
@@ -139,9 +122,6 @@ export function startCineCast(media: CineCastMedia): boolean {
   });
 }
 
-/**
- * 后续播放器需要控制大屏时可以直接复用。
- */
 export function sendCineCastCommand(
   command: 'play' | 'pause' | 'stop' | 'seek',
   value?: number
@@ -153,12 +133,27 @@ export function sendCineCastCommand(
   });
 }
 
-/**
- * 接收 Android 原生层返回的投屏状态。
- *
- * Android 使用 WebViewCompat.addWebMessageListener 注入 CineCastBridge 时，
- * replyProxy.postMessage(...) 会通过此 message 事件返回网页。
- */
+/** 将单集交给 Android 原生下载器。 */
+export function startCineDownload(media: CineDownloadMedia): boolean {
+  const url = media.url?.trim();
+  if (!url || !/^https?:\/\//i.test(url)) return false;
+  return postMessage({ action: 'startDownload', media: { ...media, url } });
+}
+
+/** 整季批量加入 Android 下载队列。 */
+export function startCineSeasonDownload(items: CineDownloadMedia[]): boolean {
+  const validItems = items.filter(
+    (item) => item.url && /^https?:\/\//i.test(item.url)
+  );
+  if (validItems.length === 0) return false;
+  return postMessage({ action: 'startSeasonDownload', items: validItems });
+}
+
+/** 打开 Android 原生下载管理页。 */
+export function openCineDownloads(): boolean {
+  return postMessage({ action: 'openDownloads' });
+}
+
 export function subscribeCineCastEvents(
   listener: (event: CineCastEvent) => void
 ): () => void {
@@ -185,7 +180,6 @@ export function subscribeCineCastEvents(
     typeof bridge.removeEventListener === 'function'
   ) {
     bridge.addEventListener('message', handleMessage);
-
     return () => {
       try {
         bridge.removeEventListener?.('message', handleMessage);
@@ -195,10 +189,8 @@ export function subscribeCineCastEvents(
     };
   }
 
-  // 兼容不提供 EventTarget 接口的简单桥实现。
   const oldHandler = bridge.onmessage || null;
   bridge.onmessage = handleMessage;
-
   return () => {
     if (bridge.onmessage === handleMessage) {
       bridge.onmessage = oldHandler;
