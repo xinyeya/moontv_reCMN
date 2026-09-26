@@ -2,7 +2,7 @@
 
 'use client';
 
-import { AlertCircle, CheckCircle } from 'lucide-react';
+import { AlertCircle, ArrowLeft, CheckCircle } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 
@@ -80,6 +80,14 @@ function LoginPageClient() {
   const [shouldAskUsername, setShouldAskUsername] = useState(false);
   const [enableRegister, setEnableRegister] = useState(false);
   const { siteName } = useSite();
+
+  const handleBack = () => {
+    if (window.history.length > 1) {
+      router.back();
+    } else {
+      router.replace('/mine');
+    }
+  };
 
   // 在客户端挂载后设置配置
   useEffect(() => {
@@ -160,8 +168,17 @@ function LoginPageClient() {
   };
 
   return (
-    <div className='relative min-h-screen flex items-center justify-center px-4 overflow-hidden'>
-      <div className='absolute top-4 right-4'>
+    <div className='relative min-h-screen flex items-center justify-center px-4 pb-24 pt-[calc(6rem+env(safe-area-inset-top))] md:py-0 md:overflow-hidden'>
+      <div className='absolute inset-x-4 top-[calc(1rem+env(safe-area-inset-top))] z-20 flex items-center justify-between md:top-4 md:justify-end'>
+        <button
+          type='button'
+          onClick={handleBack}
+          aria-label='返回上一页'
+          className='inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-200/50 dark:text-gray-300 dark:hover:bg-gray-700/50 md:hidden'
+        >
+          <ArrowLeft className='h-5 w-5' aria-hidden='true' />
+          返回
+        </button>
         <ThemeToggle />
       </div>
       <div className='relative z-10 w-full max-w-md rounded-3xl bg-gradient-to-b from-white/90 via-white/70 to-white/40 dark:from-zinc-900/90 dark:via-zinc-900/70 dark:to-zinc-900/40 backdrop-blur-xl shadow-2xl p-10 dark:border dark:border-zinc-800'>
