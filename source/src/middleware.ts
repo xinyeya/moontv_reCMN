@@ -83,6 +83,7 @@ function isAccountProtectedPath(pathname: string): boolean {
     '/api/skipconfigs',
     '/api/migrate',
     '/api/downloads',
+    '/api/danmaku',
   ].some((path) => pathname.startsWith(path));
 }
 

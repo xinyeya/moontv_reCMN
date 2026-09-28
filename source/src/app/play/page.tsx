@@ -33,6 +33,9 @@ import {
 import { SearchResult } from '@/lib/types';
 import { getVideoResolutionFromM3u8, processImageUrl } from '@/lib/utils';
 
+import DanmakuOverlay, {
+  type DanmakuComment,
+} from '@/components/DanmakuOverlay';
 import EpisodeSelector from '@/components/EpisodeSelector';
 import PageLayout from '@/components/PageLayout';
 
@@ -164,6 +167,36 @@ function PlayPageClient() {
 
   // 视频播放地址
   const [videoUrl, setVideoUrl] = useState('');
+  const [danmakuItems, setDanmakuItems] = useState<DanmakuComment[]>([]);
+
+  useEffect(() => {
+    setDanmakuItems([]);
+    if (currentSource !== 'ikun' || !videoUrl) return;
+
+    const controller = new AbortController();
+    const params = new URLSearchParams({ url: videoUrl });
+
+    fetch(`/api/danmaku/ikun?${params.toString()}`, {
+      cache: 'no-store',
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) return { comments: [] };
+        return (await response.json()) as { comments?: DanmakuComment[] };
+      })
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setDanmakuItems(Array.isArray(data.comments) ? data.comments : []);
+        }
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          console.warn('加载 iKun 弹幕失败:', error);
+        }
+      });
+
+    return () => controller.abort();
+  }, [currentSource, videoUrl]);
 
   // 总集数
   const totalEpisodes = detail?.episodes?.length || 0;
@@ -2140,6 +2173,14 @@ function PlayPageClient() {
                   ref={artRef}
                   className='bg-black w-full h-full rounded-xl overflow-hidden shadow-lg'
                 ></div>
+
+                {currentSource === 'ikun' && danmakuItems.length > 0 && (
+                  <DanmakuOverlay
+                    comments={danmakuItems}
+                    playerRef={artPlayerRef}
+                    videoKey={`${videoUrl}-${currentEpisodeIndex}`}
+                  />
+                )}
 
                 {/* 换源加载蒙层 */}
                 {isVideoLoading && (
