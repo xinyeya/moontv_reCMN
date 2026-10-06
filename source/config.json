@@ -84,6 +84,38 @@
     "xiaomaomi": {
       "api": "https://zy.xmm.hk/api.php/provide/vod",
       "name": "小猫咪资源"
+    },
+    "guangsu": {
+      "name": "光速[精品]",
+      "api": "https://api.guangsuapi.com/api.php/provide/vod"
+    },
+    "xinlang": {
+      "name": "新浪[精品]",
+      "api": "https://api.xinlangapi.com/xinlangapi.php/provide/vod"
+    },
+    "subo": {
+      "name": "速播[精品]",
+      "api": "https://subocaiji.com/api.php/provide/vod"
+    },
+    "jinying": {
+      "name": "金鹰[精品]",
+      "api": "https://jinyingzy.com/api.php/provide/vod"
+    },
+    "aiqiyi": {
+      "name": "爱奇艺[精品]",
+      "api": "https://iqiyizyapi.com/api.php/provide/vod"
+    },
+    "piaoling": {
+      "name": "飘零[备]",
+      "api": "https://p2100.net/api.php/provide/vod"
+    },
+    "uku": {
+      "name": "U酷[备]",
+      "api": "https://api.ukuapi88.com/api.php/provide/vod"
+    },
+    "feifan": {
+      "name": "非凡[备]",
+      "api": "https://api.ffzyapi.com/api.php/provide/vod"
     }
   }
 }

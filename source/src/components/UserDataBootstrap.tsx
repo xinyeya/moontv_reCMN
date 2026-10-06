@@ -1,15 +1,26 @@
 /* eslint-disable no-console */
 'use client';
 
-import { useEffect } from 'react';
+import { usePathname } from 'next/navigation';
+import { useEffect, useRef } from 'react';
 
+import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
 import {
   migrateLegacyLocalDataToCloud,
   preloadUserData,
 } from '@/lib/db.client';
 
 export function UserDataBootstrap() {
+  const pathname = usePathname();
+  const loadedUser = useRef<string>();
   useEffect(() => {
+    const user = getAuthInfoFromBrowserCookie()?.username;
+    if (!user || pathname === '/login' || pathname === '/warning') {
+      loadedUser.current = undefined;
+      return;
+    }
+    if (loadedUser.current === user) return;
+    loadedUser.current = user;
     const bootstrap = async () => {
       try {
         await migrateLegacyLocalDataToCloud();
@@ -19,7 +30,7 @@ export function UserDataBootstrap() {
       }
     };
     bootstrap();
-  }, []);
+  }, [pathname]);
 
   return null;
 }

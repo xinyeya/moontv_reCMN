@@ -37,6 +37,7 @@ import Swal from 'sweetalert2';
 import { AdminConfig, AdminConfigResult } from '@/lib/admin.types';
 import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
 
+import EnhancedAccessSettings from '@/components/admin/EnhancedAccessSettings';
 import { InviteManager } from '@/components/admin/InviteManager';
 import { UserDataModal } from '@/components/admin/UserDataModal';
 import PageLayout from '@/components/PageLayout';
@@ -1837,6 +1838,7 @@ function AdminPageClient() {
               管理员设置
             </h1>
             <div className='space-y-4'>
+
               {Array.from({ length: 3 }).map((_, index) => (
                 <div
                   key={index}
@@ -1890,6 +1892,7 @@ function AdminPageClient() {
           </CollapsibleTab>
 
           <div className='space-y-4'>
+            {role === 'owner' && <EnhancedAccessSettings />}
             {/* 用户配置标签 */}
             <CollapsibleTab
               title='用户配置'

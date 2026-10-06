@@ -3,6 +3,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import { getConfig } from '@/lib/config';
+import { getEnhancedConfig } from '@/lib/enhanced-access.server';
+import { canAccessEnhanced } from '@/lib/enhanced-policy';
 
 export const runtime = 'nodejs';
 
@@ -10,6 +12,10 @@ export async function GET(request: NextRequest) {
   console.log('server-config called: ', request.url);
 
   const config = await getConfig();
+  const enhancedConfig =
+    request.headers.get('x-maoying-internal-token') === process.env.PASSWORD
+      ? await getEnhancedConfig()
+      : config;
   const result = {
     SiteName: config.SiteConfig.SiteName,
     StorageType: process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage',
@@ -18,6 +24,11 @@ export async function GET(request: NextRequest) {
     ...(request.headers.get('x-maoying-internal-token') ===
       process.env.PASSWORD && request.nextUrl.searchParams.get('username')
       ? {
+          EnhancedAllowed: canAccessEnhanced(
+            enhancedConfig,
+            request.nextUrl.searchParams.get('username') || undefined,
+            process.env.USERNAME
+          ),
           UserActive: (() => {
             const username = request.nextUrl.searchParams.get('username');
             if (username === process.env.USERNAME) return true;

@@ -1,4 +1,22 @@
-import { NextRequest } from 'next/server';
+import type { NextRequest } from 'next/server';
+
+function parseAuthCookie(value: string) {
+  let decoded = value;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const result = JSON.parse(decoded);
+      return result && typeof result === 'object' ? result : null;
+    } catch {
+      /* Try the next encoding layer. */
+    }
+    try {
+      decoded = decodeURIComponent(decoded);
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
 
 // 从cookie获取认证信息 (服务端使用)
 export function getAuthInfoFromCookie(request: NextRequest): {
@@ -14,9 +32,7 @@ export function getAuthInfoFromCookie(request: NextRequest): {
   }
 
   try {
-    const decoded = decodeURIComponent(authCookie.value);
-    const authData = JSON.parse(decoded);
-    return authData;
+    return parseAuthCookie(authCookie.value);
   } catch (error) {
     return null;
   }
@@ -56,16 +72,7 @@ export function getAuthInfoFromBrowserCookie(): {
       return null;
     }
 
-    // 处理可能的双重编码
-    let decoded = decodeURIComponent(authCookie);
-
-    // 如果解码后仍然包含 %，说明是双重编码，需要再次解码
-    if (decoded.includes('%')) {
-      decoded = decodeURIComponent(decoded);
-    }
-
-    const authData = JSON.parse(decoded);
-    return authData;
+    return parseAuthCookie(authCookie);
   } catch (error) {
     return null;
   }

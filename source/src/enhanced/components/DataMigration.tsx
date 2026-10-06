@@ -1,0 +1,2 @@
+'use client';
+export default function DataMigration(_props:{onRefreshConfig?:()=>Promise<void>}) {return <div className='rounded-xl border border-gray-200 p-4 dark:border-gray-700'>本项目保留原有账号、密码与安卓下载数据。整库导入导出格式与原版不兼容，暂不开放；账号管理请使用原版管理页面。</div>;}

@@ -2,6 +2,8 @@
 /* eslint-disable @typescript-eslint/no-var-requires */
 const nextConfig = {
   output: 'standalone',
+  distDir: process.env.NEXT_BUILD_DIR || '.next',
+  experimental: { cpus: process.env.DOCKER_ENV === 'true' ? 1 : 2 },
   eslint: {
     dirs: ['src'],
   },

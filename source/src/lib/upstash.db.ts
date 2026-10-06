@@ -1,9 +1,9 @@
 /* eslint-disable no-console, @typescript-eslint/no-explicit-any, @typescript-eslint/no-non-null-assertion */
-
 import { Redis } from '@upstash/redis';
 
 import { AdminConfig } from './admin.types';
 import { hashPassword, verifyPassword } from './password';
+import { Following, TodayUpdatedRecord } from './types';
 import {
   ActivityLog,
   DownloadRecord,
@@ -195,6 +195,9 @@ export class UpstashRedisStorage implements IStorage {
 
   // 删除用户及其所有数据
   async deleteUser(userName: string): Promise<void> {
+    const followingKeys = await withRetry(() => this.client.keys(`u:${userName}:fol:*`));
+    if (followingKeys.length) await withRetry(() => this.client.del(...followingKeys));
+    await withRetry(() => this.client.del(this.todayUpdatedKey(userName)));
     // 删除用户密码
     await withRetry(() => this.client.del(this.userPwdKey(userName)));
 
@@ -414,6 +417,69 @@ export class UpstashRedisStorage implements IStorage {
 
   async deleteDownloadRecord(userName: string, id: string): Promise<void> {
     await withRetry(() => this.client.del(this.downloadKey(userName, id)));
+  }
+
+private folKey(user: string, key: string) {
+    return `u:${user}:fol:${key}`;
+  }
+
+async getFollowing(userName: string, key: string): Promise<Following | null> {
+    const val = await withRetry(() =>
+      this.client.get(this.folKey(userName, key))
+    );
+    return val ? (val as Following) : null;
+  }
+
+async setFollowing(
+    userName: string,
+    key: string,
+    following: Following
+  ): Promise<void> {
+    await withRetry(() => this.client.set(this.folKey(userName, key), following));
+  }
+
+async getAllFollowings(
+    userName: string
+  ): Promise<Record<string, Following>> {
+    const pattern = `u:${userName}:fol:*`;
+    const keys: string[] = await withRetry(() => this.client.keys(pattern));
+    if (keys.length === 0) return {};
+
+    const result: Record<string, Following> = {};
+    for (const fullKey of keys) {
+      const value = await withRetry(() => this.client.get(fullKey));
+      if (value) {
+        const keyPart = ensureString(fullKey.replace(`u:${userName}:fol:`, ''));
+        result[keyPart] = value as Following;
+      }
+    }
+    return result;
+  }
+
+async deleteFollowing(userName: string, key: string): Promise<void> {
+    await withRetry(() => this.client.del(this.folKey(userName, key)));
+  }
+
+private todayUpdatedKey(user: string) {
+    return `u:${user}:today_updated`; // u:username:today_updated
+  }
+
+async getTodayUpdated(
+    userName: string
+  ): Promise<TodayUpdatedRecord | null> {
+    const val = await withRetry(() =>
+      this.client.get(this.todayUpdatedKey(userName))
+    );
+    return val ? (val as TodayUpdatedRecord) : null;
+  }
+
+async setTodayUpdated(
+    userName: string,
+    record: TodayUpdatedRecord
+  ): Promise<void> {
+    await withRetry(() =>
+      this.client.set(this.todayUpdatedKey(userName), record)
+    );
   }
 }
 

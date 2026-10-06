@@ -1,5 +1,21 @@
 export interface AdminConfig {
+  ConfigFile?: string;
+  SubscriptionConfig?: {
+    subscriptionUrl?: string;
+    autoUpdate?: boolean;
+    updateInterval?: number;
+    lastUpdated?: number;
+    importMode?: 'overwrite' | 'merge';
+  };
   SiteConfig: {
+    EnhancedAccess?: import('@/lib/enhanced-policy').EnhancedAccessPolicy;
+    DoubanProxyType?: string;
+    DoubanImageProxyType?: string;
+    DoubanImageProxy?: string;
+    DanmakuApiBaseUrl?: string;
+    TVBoxEnabled?: boolean;
+    TVBoxPassword?: string;
+    PlaybackSaveInterval?: number;
     SiteName: string;
     Announcement: string;
     SearchDownstreamMaxPage: number;
@@ -9,6 +25,7 @@ export interface AdminConfig {
     DisableYellowFilter: boolean;
   };
   UserConfig: {
+    Groups?: { name: string; sourceKeys: string[] }[];
     AllowRegister: boolean;
     RequireLogin: boolean;
     InviteCodes: InviteCode[];
@@ -16,6 +33,8 @@ export interface AdminConfig {
       username: string;
       role: 'user' | 'admin' | 'owner';
       banned?: boolean;
+      group?: string;
+      lastOnline?: number;
       createdAt?: number;
       lastLoginAt?: number;
       lastLoginDevice?: 'pc' | 'android' | 'other';

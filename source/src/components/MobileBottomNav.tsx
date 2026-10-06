@@ -7,6 +7,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
+import { useEnhancedAccess } from '@/lib/use-enhanced-access';
+
 interface MobileBottomNavProps {
   /**
    * 主动指定当前激活的路径。当未提供时，自动使用 usePathname() 获取的路径。
@@ -16,6 +18,7 @@ interface MobileBottomNavProps {
 
 const MobileBottomNav = ({ activePath }: MobileBottomNavProps) => {
   const pathname = usePathname();
+  const enhancedAllowed = useEnhancedAccess();
 
   // 当前激活路径：优先使用传入的 activePath，否则回退到浏览器地址
   const currentActive = activePath ?? pathname;
@@ -38,6 +41,7 @@ const MobileBottomNav = ({ activePath }: MobileBottomNavProps) => {
       label: '综艺',
       href: '/douban?type=show',
     },
+    { icon: Film, label: '增强', href: '/enhanced' },
     { icon: UserRound, label: '我的', href: '/mine' },
   ]);
 
@@ -81,38 +85,40 @@ const MobileBottomNav = ({ activePath }: MobileBottomNavProps) => {
       }}
     >
       <ul className='flex items-center overflow-x-auto scrollbar-hide'>
-        {navItems.map((item) => {
-          const active = isActive(item.href);
-          return (
-            <li
-              key={item.href}
-              className='flex-shrink-0'
-              style={{ width: '16.666vw', minWidth: '16.666vw' }}
-            >
-              <Link
-                href={item.href}
-                className='flex flex-col items-center justify-center w-full h-14 gap-1 text-xs'
+        {navItems
+          .filter((item) => item.href !== '/enhanced' || enhancedAllowed)
+          .map((item) => {
+            const active = isActive(item.href);
+            return (
+              <li
+                key={item.href}
+                className='flex-shrink-0'
+                style={{ width: '16.666vw', minWidth: '16.666vw' }}
               >
-                <item.icon
-                  className={`h-6 w-6 ${
-                    active
-                      ? 'text-green-600 dark:text-green-400'
-                      : 'text-gray-500 dark:text-gray-400'
-                  }`}
-                />
-                <span
-                  className={
-                    active
-                      ? 'text-green-600 dark:text-green-400'
-                      : 'text-gray-600 dark:text-gray-300'
-                  }
+                <Link
+                  href={item.href}
+                  className='flex flex-col items-center justify-center w-full h-14 gap-1 text-xs'
                 >
-                  {item.label}
-                </span>
-              </Link>
-            </li>
-          );
-        })}
+                  <item.icon
+                    className={`h-6 w-6 ${
+                      active
+                        ? 'text-green-600 dark:text-green-400'
+                        : 'text-gray-500 dark:text-gray-400'
+                    }`}
+                  />
+                  <span
+                    className={
+                      active
+                        ? 'text-green-600 dark:text-green-400'
+                        : 'text-gray-600 dark:text-gray-300'
+                    }
+                  >
+                    {item.label}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
       </ul>
     </nav>
   );

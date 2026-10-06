@@ -1,7 +1,7 @@
 /* eslint-disable no-console, @typescript-eslint/no-explicit-any, @typescript-eslint/no-non-null-assertion */
-
 import { AdminConfig } from './admin.types';
 import { hashPassword, verifyPassword } from './password';
+import { Following, TodayUpdatedRecord } from './types';
 import { Favorite, IStorage, PlayRecord, SkipConfig } from './types';
 
 // 搜索历史最大条数
@@ -592,4 +592,32 @@ export class D1Storage implements IStorage {
       throw err;
     }
   }
+
+  private async featureDatabase() {
+    const db = await this.getDatabase();
+    await db.prepare('CREATE TABLE IF NOT EXISTS moontv_features (username TEXT NOT NULL, kind TEXT NOT NULL, item_key TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (username, kind, item_key))').run();
+    return db;
+  }
+  private async getFeature<T>(userName: string, kind: string, key: string): Promise<T | null> {
+    const db = await this.featureDatabase();
+    const row = await db.prepare('SELECT value FROM moontv_features WHERE username = ? AND kind = ? AND item_key = ?').bind(userName,kind,key).first<{value:string}>();
+    return row ? JSON.parse(row.value) as T : null;
+  }
+  private async setFeature(userName:string,kind:string,key:string,value:unknown):Promise<void> {
+    const db = await this.featureDatabase();
+    await db.prepare('INSERT INTO moontv_features (username,kind,item_key,value) VALUES (?,?,?,?) ON CONFLICT(username,kind,item_key) DO UPDATE SET value=excluded.value').bind(userName,kind,key,JSON.stringify(value)).run();
+  }
+  async getFollowing(userName:string,key:string):Promise<Following|null> {return this.getFeature(userName,'following',key);}
+  async setFollowing(userName:string,key:string,following:Following):Promise<void> {await this.setFeature(userName,'following',key,following);}
+  async getAllFollowings(userName:string):Promise<Record<string,Following>> {
+    const db=await this.featureDatabase();
+    const rows=await db.prepare('SELECT item_key,value FROM moontv_features WHERE username = ? AND kind = ?').bind(userName,'following').all<{item_key:string;value:string}>();
+    return Object.fromEntries(rows.results.map(row=>[row.item_key,JSON.parse(row.value) as Following]));
+  }
+  async deleteFollowing(userName:string,key:string):Promise<void> {
+    const db=await this.featureDatabase();
+    await db.prepare('DELETE FROM moontv_features WHERE username = ? AND kind = ? AND item_key = ?').bind(userName,'following',key).run();
+  }
+  async getTodayUpdated(userName:string):Promise<TodayUpdatedRecord|null> {return this.getFeature(userName,'today','today');}
+  async setTodayUpdated(userName:string,record:TodayUpdatedRecord):Promise<void> {await this.setFeature(userName,'today','today',record);}
 }

@@ -129,6 +129,20 @@ export interface IStorage {
   saveDownloadRecord?(userName: string, record: DownloadRecord): Promise<void>;
   getDownloadRecords?(userName: string): Promise<DownloadRecord[]>;
   deleteDownloadRecord?(userName: string, id: string): Promise<void>;
+
+getFollowing(userName: string, key: string): Promise<Following | null>;
+setFollowing(
+    userName: string,
+    key: string,
+    following: Following
+  ): Promise<void>;
+getAllFollowings(userName: string): Promise<{ [key: string]: Following }>;
+deleteFollowing(userName: string, key: string): Promise<void>;
+getTodayUpdated(userName: string): Promise<TodayUpdatedRecord | null>;
+setTodayUpdated(
+    userName: string,
+    record: TodayUpdatedRecord
+  ): Promise<void>;
 }
 
 // 搜索结果数据结构
@@ -166,4 +180,62 @@ export interface SkipConfig {
   enable: boolean; // 是否启用跳过片头片尾
   intro_time: number; // 片头时间（秒）
   outro_time: number; // 片尾时间（秒）
+}
+
+export interface Following {
+  source_name: string;
+  total_episodes: number;
+  watched_episodes: number;
+  title: string;
+  year: string;
+  cover: string;
+  save_time: number;
+  search_title: string;
+  source?: string;
+  id?: string;
+}
+
+export interface TodayUpdatedItem {
+  source: string;
+  id: string;
+  title: string;
+  poster: string;
+  episodes: number;
+  watchedEpisodes: number;
+  unwatchedEpisodes: number;
+  source_name: string;
+  year: string;
+  save_time: number;
+  oldEpisodes: number;
+  newEpisodes: number;
+}
+
+export interface TodayUpdatedRecord {
+  date: string; // YYYY-MM-DD
+  items: TodayUpdatedItem[];
+}
+
+export interface DanmakuItem {
+  time: number; // 弹幕出现时间（秒）
+  type: number; // 弹幕类型：1-滚动，2-顶部，3-底部
+  color: number; // 弹幕颜色（十进制）
+  text: string; // 弹幕文本
+  size?: number; // 字体大小（可选）
+  pool?: number; // 弹幕池（可选）
+}
+
+export interface DanmakuComment {
+  cid: number;
+  p: string; // 属性字符串，格式: "时间,类型,颜色,作者"
+  m: string; // 弹幕文本内容
+  t: number; // 时间（秒）
+}
+
+export interface DanmakuResponse {
+  count?: number;
+  comments?: DanmakuComment[]; // 实际的弹幕数组
+  // 兼容其他格式
+  code?: number;
+  message?: string;
+  data?: DanmakuItem[];
 }

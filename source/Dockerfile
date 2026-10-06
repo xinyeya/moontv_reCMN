@@ -10,7 +10,7 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml ./
 
 # 安装所有依赖（含 devDependencies，后续会裁剪）
-RUN pnpm install --frozen-lockfile --ignore-scripts
+RUN NODE_OPTIONS=--max-old-space-size=384 pnpm install --frozen-lockfile --ignore-scripts --network-concurrency=8 --child-concurrency=1
 
 # ---- 第 2 阶段：构建项目 ----
 FROM node:20-alpine AS builder
@@ -24,6 +24,7 @@ COPY . .
 
 # 使用源代码中的路由运行环境，并在容器中读取动态配置。
 ENV DOCKER_ENV=true
+ENV NODE_OPTIONS=--max-old-space-size=512
 ARG NEXT_PUBLIC_STORAGE_TYPE=redis
 ARG NEXT_PUBLIC_ENABLE_REGISTER=true
 ARG NEXT_PUBLIC_REQUIRE_LOGIN=true

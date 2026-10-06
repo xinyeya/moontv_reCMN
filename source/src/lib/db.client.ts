@@ -14,6 +14,8 @@
  * 如后续需要在客户端读取收藏等其它数据，可按同样方式在此文件中补充实现。
  */
 
+import { fetchWithSession as fetchWithAuth } from '@/lib/session.client';
+
 import { getAuthInfoFromBrowserCookie } from './auth';
 import { SkipConfig } from './types';
 
@@ -413,33 +415,6 @@ if (typeof window !== 'undefined') {
 /**
  * 通用的 fetch 函数，处理 401 状态码自动跳转登录
  */
-async function fetchWithAuth(
-  url: string,
-  options?: RequestInit
-): Promise<Response> {
-  const res = await fetch(url, options);
-  if (!res.ok) {
-    // 如果是 401 未授权，跳转到登录页面
-    if (res.status === 401) {
-      // 调用 logout 接口
-      try {
-        await fetch('/api/logout', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-        });
-      } catch (error) {
-        console.error('注销请求失败:', error);
-      }
-      const currentUrl = window.location.pathname + window.location.search;
-      const loginUrl = new URL('/login', window.location.origin);
-      loginUrl.searchParams.set('redirect', currentUrl);
-      window.location.href = loginUrl.toString();
-      throw new Error('用户未授权，已跳转到登录页面');
-    }
-    throw new Error(`请求 ${url} 失败: ${res.status}`);
-  }
-  return res;
-}
 
 async function fetchFromApi<T>(path: string): Promise<T> {
   const res = await fetchWithAuth(path);

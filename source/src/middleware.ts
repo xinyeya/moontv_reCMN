@@ -84,6 +84,8 @@ function isAccountProtectedPath(pathname: string): boolean {
     '/api/migrate',
     '/api/downloads',
     '/api/danmaku',
+    '/api/enhanced',
+    '/enhanced',
   ].some((path) => pathname.startsWith(path));
 }
 
@@ -146,7 +148,7 @@ export async function middleware(request: NextRequest) {
     // 签名验证通过即可
     if (isValidSignature) {
       if (await isUserActive(request, authInfo.username)) {
-        return NextResponse.next();
+        return enhancedResponse(request, authInfo.username);
       }
       return handleAuthFailure(request, pathname);
     }
@@ -214,7 +216,12 @@ function handleAuthFailure(
 
 // 判断是否需要跳过认证的路径
 function shouldSkipAuth(pathname: string): boolean {
-  if (pathname === '/mine') return true;
+  if (pathname === '/mine' || pathname === '/api/enhanced-access') return true;
+  if (
+    pathname === '/api/enhanced/tvbox/config' ||
+    pathname === '/api/enhanced/tvbox/categories'
+  )
+    return true;
   const skipPaths = [
     '/_next',
     '/favicon.ico',
@@ -235,3 +242,34 @@ export const config = {
     '/((?!_next/static|_next/image|favicon.ico|login|warning|api/login|api/register|api/logout|api/cron|api/server-config).*)',
   ],
 };
+async function enhancedResponse(request: NextRequest, username?: string) {
+  const path = request.nextUrl.pathname;
+  if (
+    !(
+      path === '/enhanced' ||
+      path.startsWith('/enhanced/') ||
+      path.startsWith('/api/enhanced/')
+    )
+  )
+    return NextResponse.next();
+  if (
+    (process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage') === 'localstorage'
+  )
+    return NextResponse.next();
+  const url = new URL('/api/server-config', internalOrigin(request));
+  url.searchParams.set('username', username || '');
+  let allowed = false;
+  try {
+    const response = await fetch(url, {
+      cache: 'no-store',
+      headers: { 'x-maoying-internal-token': process.env.PASSWORD || '' },
+    });
+    if (response.ok) allowed = (await response.json()).EnhancedAllowed === true;
+  } catch {
+    /* Access remains closed if the configuration cannot be read. */
+  }
+  if (allowed) return NextResponse.next();
+  if (path.startsWith('/api/'))
+    return NextResponse.json({ error: '未获增强模式权限' }, { status: 403 });
+  return NextResponse.redirect(new URL('/', request.url));
+}
