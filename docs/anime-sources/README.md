@@ -12,3 +12,7 @@ docker compose up -d --build
 访问 http://localhost:3200/enhanced，沿用原来的 Docker 配置、账号和 Redis 数据。
 
 本次仅迁入文件，没有运行测试、构建、启动、提交或合并 Git 分支。原文件副本保存在 D:\xinye\AI\Docker\AniBridge\.inspection\moontv-before-native-api，可通过 SourceTree 查看未提交差异。
+
+## 部署操作
+
+本机打包、服务器更新、启动和停止、弹幕配置统一见 [部署与更新](../部署与更新.md)。镜像名为 `maoying:latest`，上传文件为 `maoying.tar`。
