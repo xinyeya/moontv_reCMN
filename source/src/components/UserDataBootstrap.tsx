@@ -4,7 +4,7 @@
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 
-import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
+import { discardLoggedOutAuthCookie, getAuthInfoFromBrowserCookie } from '@/lib/auth';
 import {
   migrateLegacyLocalDataToCloud,
   preloadUserData,
@@ -14,6 +14,11 @@ export function UserDataBootstrap() {
   const pathname = usePathname();
   const loadedUser = useRef<string>();
   useEffect(() => {
+    if (discardLoggedOutAuthCookie()) {
+      loadedUser.current = undefined;
+      window.location.replace('/login');
+      return;
+    }
     const user = getAuthInfoFromBrowserCookie()?.username;
     if (!user || pathname === '/login' || pathname === '/warning') {
       loadedUser.current = undefined;

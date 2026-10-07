@@ -26,6 +26,7 @@ yarn-error.log*
 .pnpm-debug.log*
 
 # local env files
+/config/danmaku-auth.json
 .env
 .env*.local
 

@@ -11,7 +11,9 @@ export function configSelfCheck(config: AdminConfig): AdminConfig {
   config.SiteConfig.DoubanProxyType ??= process.env.NEXT_PUBLIC_DOUBAN_PROXY_TYPE || 'server';
   config.SiteConfig.DoubanImageProxyType ??= process.env.NEXT_PUBLIC_DOUBAN_IMAGE_PROXY_TYPE || 'direct';
   config.SiteConfig.DoubanImageProxy ??= process.env.NEXT_PUBLIC_DOUBAN_IMAGE_PROXY || '';
-  config.SiteConfig.DanmakuApiBaseUrl ??= process.env.NEXT_PUBLIC_DANMU_API_BASE_URL || '';
+  if (!config.SiteConfig.DanmakuApiBaseUrl?.trim()) {
+    config.SiteConfig.DanmakuApiBaseUrl = process.env.NEXT_PUBLIC_DANMU_API_BASE_URL || 'https://danmu.xinyehome.top';
+  }
   config.SiteConfig.PlaybackSaveInterval ??= Number(process.env.NEXT_PUBLIC_PLAYBACK_SAVE_INTERVAL) || getDefaultPlaybackSaveInterval(process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage');
   config.SiteConfig.TVBoxEnabled ??= false;
   config.SiteConfig.TVBoxPassword ??= '';

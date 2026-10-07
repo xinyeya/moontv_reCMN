@@ -18,6 +18,26 @@ function parseAuthCookie(value: string) {
   return null;
 }
 
+// CookieManager may restore a cookie that was deleted just before App shutdown.
+export function discardLoggedOutAuthCookie(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const value = document.cookie.split(';').map(cookie => cookie.trim())
+      .find(cookie => cookie.startsWith('auth='))?.slice(5);
+    if (!value) return false;
+    const auth = parseAuthCookie(value);
+    const saved = localStorage.getItem('maoying.logged-out-session');
+    if (!auth || !saved) return false;
+    const logout = JSON.parse(saved);
+    if (logout.username !== (auth.username || '') ||
+        Number(auth.timestamp || 0) > Number(logout.timestamp)) return false;
+    document.cookie = 'auth=; Path=/; Max-Age=0; SameSite=Lax';
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // 从cookie获取认证信息 (服务端使用)
 export function getAuthInfoFromCookie(request: NextRequest): {
   password?: string;
@@ -49,6 +69,8 @@ export function getAuthInfoFromBrowserCookie(): {
   if (typeof window === 'undefined') {
     return null;
   }
+
+  if (discardLoggedOutAuthCookie()) return null;
 
   try {
     // 解析 document.cookie

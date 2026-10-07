@@ -19,6 +19,7 @@ import { createPortal } from 'react-dom';
 import SiteLogo from '@/components/SiteLogo';
 
 import { getAuthInfoFromBrowserCookie } from '@/enhanced/lib/auth';
+import { logoutCurrentSession } from '@/lib/logout.client';
 import {
   checkForUpdates,
   CURRENT_VERSION,
@@ -323,14 +324,11 @@ export const UserMenu = ({
 
   const handleLogout = async () => {
     try {
-      await fetch('/api/logout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-      });
+      await logoutCurrentSession();
     } catch (error) {
       console.error('注销请求失败:', error);
     }
-    window.location.href = '/';
+    window.location.replace('/login');
   };
 
   const handleAdminPanel = () => {

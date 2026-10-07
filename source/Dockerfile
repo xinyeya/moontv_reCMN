@@ -58,6 +58,7 @@ COPY --from=builder --chown=nextjs:nodejs /app/start.js ./start.js
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/config.json ./config.json
+COPY --from=builder --chown=nextjs:nodejs /app/config/danmaku-auth.json ./config/danmaku-auth.json
 
 # 切换到非特权用户
 USER nextjs

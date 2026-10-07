@@ -17,9 +17,14 @@ function getDanmakuApiBaseUrl(): string {
   const baseUrl =
     (window as any).RUNTIME_CONFIG?.DANMU_API_BASE_URL ||
     process.env.NEXT_PUBLIC_DANMU_API_BASE_URL ||
-    '';
+    'https://danmu.xinyehome.top';
 
-  return baseUrl;
+  const normalized = baseUrl.trim().replace(/\/+$/, '');
+  // This service requires a token; keep it on MoonTV's server.
+  if (/^https?:\/\/danmu\.xinyehome\.top(?:\/.*)?$/i.test(normalized)) {
+    return '/api/danmaku/proxy';
+  }
+  return normalized;
 }
 
 /**
