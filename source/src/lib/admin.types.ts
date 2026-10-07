@@ -31,6 +31,7 @@ export interface AdminConfig {
     InviteCodes: InviteCode[];
     Users: {
       username: string;
+      invitedBy?: string;
       role: 'user' | 'admin' | 'owner';
       banned?: boolean;
       group?: string;
@@ -58,6 +59,7 @@ export interface AdminConfig {
 }
 
 export interface InviteCode {
+  personalFor?: string;
   code: string;
   enabled: boolean;
   createdAt: number;

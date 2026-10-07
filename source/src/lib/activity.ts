@@ -1,9 +1,32 @@
 /* eslint-disable no-console */
 
 import { NextRequest } from 'next/server';
+import { randomUUID } from 'node:crypto';
+import { isIP } from 'node:net';
 
 import { getStorage } from './db';
 import { ActivityLog, ClientDevice } from './types';
+
+export function getLoginIp(request: NextRequest): string | undefined {
+  const forwarded = request.headers
+    .get('x-forwarded-for')
+    ?.split(',')[0]
+    ?.trim();
+  const real = request.headers.get('x-real-ip')?.trim();
+  for (const candidate of [forwarded, real, request.ip]) {
+    if (candidate && isIP(candidate)) return candidate;
+  }
+  return undefined;
+}
+
+export function activityForDisplay(
+  log: ActivityLog,
+  viewerRole?: string
+): ActivityLog {
+  if (viewerRole === 'owner' && log.action === 'login') return log;
+  const { ip: _ip, ...visible } = log;
+  return visible;
+}
 
 export function detectClientDevice(request: NextRequest): ClientDevice {
   const declared = request.headers.get('x-maoying-client')?.toLowerCase();
@@ -29,7 +52,8 @@ export async function recordActivity(
     if (!storage?.addActivityLog) return;
     await storage.addActivityLog(username, {
       ...data,
-      id: crypto.randomUUID(),
+      ...(data.action === 'login' ? { ip: getLoginIp(request) } : {}),
+      id: randomUUID(),
       device: data.device || detectClientDevice(request),
       created_at: data.created_at || Date.now(),
     });

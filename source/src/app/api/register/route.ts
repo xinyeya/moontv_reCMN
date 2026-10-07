@@ -137,6 +137,7 @@ export async function POST(req: NextRequest) {
       // 添加到配置中并保存
       config.UserConfig.Users.push({
         username,
+        invitedBy: invite.personalFor || invite.createdBy,
         role: 'user',
         createdAt: Date.now(),
         lastLoginAt: Date.now(),

@@ -51,9 +51,11 @@ let cachedConfig: AdminConfig;
 function normalizeAdminConfig(config: AdminConfig): AdminConfig {
   config.UserConfig = config.UserConfig || ({} as AdminConfig['UserConfig']);
   config.UserConfig.AllowRegister = Boolean(config.UserConfig.AllowRegister);
+  // Explicit guest access overrides login defaults stored by older deployments.
   config.UserConfig.RequireLogin =
-    config.UserConfig.RequireLogin ??
-    process.env.NEXT_PUBLIC_REQUIRE_LOGIN !== 'false';
+    process.env.NEXT_PUBLIC_REQUIRE_LOGIN === 'false'
+      ? false
+      : config.UserConfig.RequireLogin ?? true;
   config.UserConfig.InviteCodes = config.UserConfig.InviteCodes || [];
   config.UserConfig.Users = config.UserConfig.Users || [];
   return config;

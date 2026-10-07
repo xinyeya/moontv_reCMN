@@ -8,7 +8,6 @@ import {
   LogOut,
   Settings,
   Shield,
-  User,
   X,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -17,6 +16,8 @@ import { createPortal } from 'react-dom';
 
 import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
 import { checkForUpdates, CURRENT_VERSION, UpdateStatus } from '@/lib/version';
+
+import SiteLogo from '@/components/SiteLogo';
 
 interface AuthInfo {
   username?: string;
@@ -759,7 +760,7 @@ export const UserMenu: React.FC = () => {
           className='w-10 h-10 p-2 rounded-full flex items-center justify-center text-gray-600 hover:bg-gray-200/50 dark:text-gray-300 dark:hover:bg-gray-700/50 transition-colors'
           aria-label='User Menu'
         >
-          <User className='w-full h-full' />
+          <SiteLogo size={24} alt='用户头像' />
         </button>
         {updateStatus === UpdateStatus.HAS_UPDATE && (
           <div className='absolute top-[2px] right-[2px] w-2 h-2 bg-yellow-500 rounded-full'></div>

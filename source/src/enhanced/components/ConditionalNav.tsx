@@ -3,8 +3,6 @@
 import { usePathname } from 'next/navigation';
 import { memo } from 'react';
 
-import AppDownloadButton from '@/components/AppDownloadButton';
-
 import MobileBottomNav from './MobileBottomNav';
 import MobileHeader from './MobileHeader';
 import TopNav from './TopNav';
@@ -28,22 +26,23 @@ const ConditionalNav = () => {
     return null;
   }
 
+  const hideHeader = [
+    '/enhanced/admin',
+    '/enhanced/search',
+    '/enhanced/douban',
+    '/enhanced/play',
+    '/enhanced/mine',
+  ].some((path) => pathname === path || pathname.startsWith(path + '/'));
+
   return (
     <>
-      <div className='fixed bottom-20 right-3 z-[700] flex items-center gap-2'>
-        <AppDownloadButton />
-        <a
-          href='/'
-          className='rounded-full bg-green-600 px-4 py-2 text-sm text-white shadow'
-        >
-          返回原版
-        </a>
-      </div>
       {/* 移动端头部 - 固定在根布局，避免页面切换时重新渲染 */}
-      <MobileHeader showBackButton={false} />
+      {!hideHeader && pathname !== '/enhanced/ranking' && (
+        <MobileHeader showBackButton={false} />
+      )}
 
       {/* 桌面端顶部导航栏 - 固定在根布局，避免页面切换时重新渲染 */}
-      <TopNav />
+      {!hideHeader && <TopNav />}
 
       {/* 移动端底部导航 - 固定在根布局，避免页面切换时重新渲染 */}
       <div className='md:hidden'>

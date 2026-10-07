@@ -5,7 +5,7 @@ services:
       args:
         NEXT_PUBLIC_STORAGE_TYPE: redis
         NEXT_PUBLIC_ENABLE_REGISTER: 'true'
-        NEXT_PUBLIC_REQUIRE_LOGIN: 'true'
+        NEXT_PUBLIC_REQUIRE_LOGIN: 'false'
     container_name: moontv
     restart: unless-stopped
     ports:
@@ -17,7 +17,7 @@ services:
       NEXT_PUBLIC_STORAGE_TYPE: redis
       REDIS_URL: redis://moontv-redis:6379
       NEXT_PUBLIC_ENABLE_REGISTER: 'true'
-      NEXT_PUBLIC_REQUIRE_LOGIN: 'true'
+      NEXT_PUBLIC_REQUIRE_LOGIN: 'false'
     depends_on:
       moontv-redis:
         condition: service_healthy

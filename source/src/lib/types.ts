@@ -56,8 +56,17 @@ export interface DownloadRecord {
   completed_at?: number;
 }
 
+export interface ReleaseAnnouncement {
+  id: string;
+  title: string;
+  content: string;
+  publishedAt: number;
+}
+
 export interface ActivityLog {
   id: string;
+  /** Login audit; visible only to the authenticated site owner. */
+  ip?: string;
   action: 'login' | 'register' | 'play' | 'favorite' | 'download';
   title?: string;
   source?: string;
@@ -126,23 +135,24 @@ export interface IStorage {
   // 行为审计与移动端下载记录（旧存储适配器可不实现）
   addActivityLog?(userName: string, log: ActivityLog): Promise<void>;
   getActivityLogs?(userName: string, limit?: number): Promise<ActivityLog[]>;
+  getReleaseAnnouncement?(): Promise<ReleaseAnnouncement | null>;
+  setReleaseAnnouncement?(announcement: ReleaseAnnouncement): Promise<void>;
+  getAnnouncementRead?(username: string): Promise<string | null>;
+  setAnnouncementRead?(username: string, id: string): Promise<void>;
   saveDownloadRecord?(userName: string, record: DownloadRecord): Promise<void>;
   getDownloadRecords?(userName: string): Promise<DownloadRecord[]>;
   deleteDownloadRecord?(userName: string, id: string): Promise<void>;
 
-getFollowing(userName: string, key: string): Promise<Following | null>;
-setFollowing(
+  getFollowing(userName: string, key: string): Promise<Following | null>;
+  setFollowing(
     userName: string,
     key: string,
     following: Following
   ): Promise<void>;
-getAllFollowings(userName: string): Promise<{ [key: string]: Following }>;
-deleteFollowing(userName: string, key: string): Promise<void>;
-getTodayUpdated(userName: string): Promise<TodayUpdatedRecord | null>;
-setTodayUpdated(
-    userName: string,
-    record: TodayUpdatedRecord
-  ): Promise<void>;
+  getAllFollowings(userName: string): Promise<{ [key: string]: Following }>;
+  deleteFollowing(userName: string, key: string): Promise<void>;
+  getTodayUpdated(userName: string): Promise<TodayUpdatedRecord | null>;
+  setTodayUpdated(userName: string, record: TodayUpdatedRecord): Promise<void>;
 }
 
 // 搜索结果数据结构

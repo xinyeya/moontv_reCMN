@@ -9,6 +9,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { migrateLegacyLocalDataToCloud } from '@/lib/db.client';
 import { checkForUpdates, CURRENT_VERSION, UpdateStatus } from '@/lib/version';
 
+import SiteLogo from '@/components/SiteLogo';
 import { useSite } from '@/components/SiteProvider';
 import { ThemeToggle } from '@/components/ThemeToggle';
 
@@ -73,8 +74,12 @@ function LoginPageClient() {
   const searchParams = useSearchParams();
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
-  const [inviteCode, setInviteCode] = useState('');
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [inviteCode, setInviteCode] = useState(() =>
+    (searchParams.get('invite') || '').trim().toUpperCase()
+  );
+  const [mode, setMode] = useState<'login' | 'register'>(() =>
+    searchParams.get('mode') === 'register' ? 'register' : 'login'
+  );
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [shouldAskUsername, setShouldAskUsername] = useState(false);
@@ -183,7 +188,11 @@ function LoginPageClient() {
       </div>
       <div className='relative z-10 w-full max-w-md rounded-3xl bg-gradient-to-b from-white/90 via-white/70 to-white/40 dark:from-zinc-900/90 dark:via-zinc-900/70 dark:to-zinc-900/40 backdrop-blur-xl shadow-2xl p-10 dark:border dark:border-zinc-800'>
         <h1 className='text-green-600 tracking-tight text-center text-3xl font-extrabold mb-8 bg-clip-text drop-shadow-sm'>
-          {siteName}
+          <SiteLogo
+            alt={siteName}
+            size={72}
+            className='mx-auto h-[72px] w-[72px]'
+          />
         </h1>
         {shouldAskUsername && enableRegister && (
           <div className='mb-6 grid grid-cols-2 rounded-xl bg-gray-100/80 p-1 dark:bg-zinc-800/80'>

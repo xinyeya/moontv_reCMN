@@ -5,6 +5,8 @@
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
+import { isCineCastAvailable, startCineCast, subscribeCineCastEvents } from '@/lib/cast.client';
+
 import { triggerGlobalError } from '@/enhanced/components/GlobalErrorIndicator';
 import {
   setSettingSwitch,
@@ -422,6 +424,25 @@ export function usePlayEngine() {
 
   const artPlayerRef = useRef<any>(null);
   const artRef = useRef<HTMLDivElement | null>(null);
+
+  // Wait until the remote device actually starts playback before pausing locally.
+  useEffect(() => {
+    if (!isCineCastAvailable()) return;
+    return subscribeCineCastEvents((event) => {
+      if (event.event !== 'castStateChanged') return;
+      const player = artPlayerRef.current;
+      if (!player) return;
+      if (event.state === 'playing') {
+        if (!player.paused) player.pause();
+        player.notice.show = event.deviceName ? '正在投屏到：' + event.deviceName : '正在投屏';
+      } else if (event.state === 'error') {
+        player.notice.show = event.message || '投屏失败';
+      } else if (event.state === 'stopped') {
+        player.notice.show = '已退出投屏';
+      }
+    });
+  }, []);
+
   const danmukuPluginInstanceRef = useRef<any>(null); // 弹幕插件实例
   const lastDanmakuUrlRef = useRef<string>(''); // 上一次加载的弹幕 URL
   const pendingDanmakuVisibleRestoreRef = useRef<boolean | null>(null); // 切集后待恢复的弹幕可见状态
@@ -2705,6 +2726,39 @@ export function usePlayEngine() {
     setSettingTooltip(artPlayerRef.current, DANMAKU_SETTING_NAME, currentTooltip || '未选择');
   };
 
+  const handleCineCast = () => {
+    const player = artPlayerRef.current;
+    const media = detailRef.current;
+    const index = currentEpisodeIndexRef.current;
+    const url = media?.episodes?.[index];
+    if (!isCineCastAvailable()) {
+      if (player) player.notice.show = '请在猫影安卓客户端中使用投屏';
+      return;
+    }
+    if (!media || !url) {
+      if (player) player.notice.show = '当前视频没有可用的投屏地址';
+      return;
+    }
+    const title = videoTitleRef.current || media.title || '未命名视频';
+    const playlist = media.episodes.map((episodeUrl, episodeIndex) => ({
+      url: episodeUrl,
+      title,
+      episode: '第' + (episodeIndex + 1) + '集',
+      poster: media.poster || undefined,
+    }));
+    const success = startCineCast({
+      url,
+      title,
+      episode: '第' + (index + 1) + '集',
+      poster: media.poster || undefined,
+      currentTime: player?.currentTime || 0,
+      playlist,
+      currentIndex: index,
+      autoPlayNext: playlist.length > 1,
+    });
+    if (!success && player) player.notice.show = '无法启动投屏';
+  };
+
   // -----------------------------------------------------------------------------
   // 返回给渲染层
   // -----------------------------------------------------------------------------
@@ -2727,6 +2781,7 @@ export function usePlayEngine() {
     currentEpisodeIndex,
     videoUrl,
     skipConfig,
+    handleCineCast,
     // 播放器
     artRef,
     isVideoLoading,

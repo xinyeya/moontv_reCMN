@@ -35,7 +35,7 @@ $env:SITE_NAME = $settings['SITE_NAME']
 $env:NEXT_PUBLIC_STORAGE_TYPE = 'redis'
 $env:REDIS_URL = 'redis://127.0.0.1:6379'
 $env:NEXT_PUBLIC_ENABLE_REGISTER = 'true'
-$env:NEXT_PUBLIC_REQUIRE_LOGIN = 'true'
+$env:NEXT_PUBLIC_REQUIRE_LOGIN = 'false'
 
 Set-Location -LiteralPath $sourceRoot
 if (-not (Test-Path -LiteralPath 'node_modules\next\dist\bin\next')) {

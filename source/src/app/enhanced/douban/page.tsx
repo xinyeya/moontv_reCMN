@@ -6,6 +6,8 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import CategoryTabs from '@/components/CategoryTabs';
+
 import DoubanCardSkeleton from '@/enhanced/components/DoubanCardSkeleton';
 import DoubanSelector from '@/enhanced/components/DoubanSelector';
 import PageLayout from '@/enhanced/components/PageLayout';
@@ -183,7 +185,7 @@ function DoubanPageClient() {
         snapshot1.selectedWeekday === snapshot2.selectedWeekday &&
         snapshot1.currentPage === snapshot2.currentPage &&
         JSON.stringify(snapshot1.multiLevelSelection) ===
-        JSON.stringify(snapshot2.multiLevelSelection)
+          JSON.stringify(snapshot2.multiLevelSelection)
       );
     },
     []
@@ -236,8 +238,8 @@ function DoubanPageClient() {
           primarySelection === '高分'
             ? 'S'
             : primarySelection === '最新'
-              ? 'R'
-              : '',
+            ? 'R'
+            : '',
         label: multiLevelValues.label ? (multiLevelValues.label as string) : '',
       }),
     [type, multiLevelValues, primarySelection]
@@ -637,36 +639,6 @@ function DoubanPageClient() {
     setSelectedWeekday(weekday);
   }, []);
 
-  const getPageTitle = () => {
-    // 根据 type 生成标题
-    return type === 'movie'
-      ? '电影'
-      : type === 'tv'
-        ? '电视剧'
-        : type === 'anime'
-          ? '动漫'
-          : type === 'show'
-            ? '综艺'
-            : type === 'short'
-              ? '短剧'
-              : type === 'doc'
-                ? '纪录片'
-                : '自定义';
-  };
-
-  const getPageDescription = () => {
-    if (type === 'anime' && primarySelection === '每日放送') {
-      return '来自 Bangumi 番组计划的精选内容';
-    }
-    if (type === 'short') {
-      return '来自豆瓣的精选短剧内容';
-    }
-    if (type === 'doc') {
-      return '来自豆瓣的精选纪录片内容';
-    }
-    return '来自豆瓣的精选内容';
-  };
-
   const getActivePath = () => {
     const params = new URLSearchParams();
     if (type) params.set('type', type);
@@ -679,24 +651,13 @@ function DoubanPageClient() {
   return (
     <PageLayout activePath={getActivePath()}>
       <div className='px-4 sm:px-10 py-4 sm:py-8 overflow-visible'>
+        <CategoryTabs enhanced type={type} />
         {/* 页面标题和选择器 */}
         <div className='mb-6 sm:mb-8 space-y-4 sm:space-y-6'>
-          {/* 页面标题 */}
-          <div>
-            <h1 className='text-2xl sm:text-3xl font-bold text-gray-800 mb-1 sm:mb-2 dark:text-gray-200'>
-              {getPageTitle()}
-            </h1>
-            <p className='text-sm sm:text-base text-gray-600 dark:text-gray-400'>
-              {getPageDescription()}
-            </p>
-          </div>
-
           {/* 选择器组件 */}
           <div className='bg-white/60 dark:bg-gray-800/40 rounded-2xl p-4 sm:p-6 border border-gray-200/30 dark:border-gray-700/30 backdrop-blur-sm'>
             <DoubanSelector
-              type={
-                type as 'movie' | 'tv' | 'show' | 'anime' | 'short' | 'doc'
-              }
+              type={type as 'movie' | 'tv' | 'show' | 'anime' | 'short' | 'doc'}
               primarySelection={primarySelection}
               secondarySelection={secondarySelection}
               onPrimaryChange={handlePrimaryChange}
@@ -713,24 +674,24 @@ function DoubanPageClient() {
           <div className='justify-start grid grid-cols-3 gap-x-2 gap-y-12 px-0 sm:px-2 sm:grid-cols-[repeat(auto-fill,minmax(160px,1fr))] sm:gap-x-8 sm:gap-y-20'>
             {loading || !selectorsReady
               ? // 显示骨架屏
-              skeletonData.map((index) => <DoubanCardSkeleton key={index} />)
+                skeletonData.map((index) => <DoubanCardSkeleton key={index} />)
               : // 显示实际数据
-              doubanData.map((item, index) => (
-                <div key={`${item.title}-${index}`} className='w-full'>
-                  <VideoCard
-                    from='douban'
-                    title={item.title}
-                    poster={item.poster}
-                    douban_id={Number(item.id)}
-                    rate={item.rate}
-                    year={item.year}
-                    type={type === 'movie' ? 'movie' : ''} // 电影类型严格控制，tv 不控
-                    isBangumi={
-                      type === 'anime' && primarySelection === '每日放送'
-                    }
-                  />
-                </div>
-              ))}
+                doubanData.map((item, index) => (
+                  <div key={`${item.title}-${index}`} className='w-full'>
+                    <VideoCard
+                      from='douban'
+                      title={item.title}
+                      poster={item.poster}
+                      douban_id={Number(item.id)}
+                      rate={item.rate}
+                      year={item.year}
+                      type={type === 'movie' ? 'movie' : ''} // 电影类型严格控制，tv 不控
+                      isBangumi={
+                        type === 'anime' && primarySelection === '每日放送'
+                      }
+                    />
+                  </div>
+                ))}
           </div>
 
           {/* 加载更多指示器 */}

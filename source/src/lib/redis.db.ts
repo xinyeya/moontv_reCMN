@@ -10,6 +10,7 @@ import {
   Favorite,
   IStorage,
   PlayRecord,
+  ReleaseAnnouncement,
   SkipConfig,
 } from './types';
 
@@ -209,8 +210,11 @@ export class RedisStorage implements IStorage {
 
   // 删除用户及其所有数据
   async deleteUser(userName: string): Promise<void> {
-    const followingKeys = await withRetry(() => this.client.keys(`u:${userName}:fol:*`));
-    if (followingKeys.length) await withRetry(() => this.client.del(followingKeys));
+    const followingKeys = await withRetry(() =>
+      this.client.keys(`u:${userName}:fol:*`)
+    );
+    if (followingKeys.length)
+      await withRetry(() => this.client.del(followingKeys));
     await withRetry(() => this.client.del(this.todayUpdatedKey(userName)));
     // 删除用户密码
     await withRetry(() => this.client.del(this.userPwdKey(userName)));
@@ -388,6 +392,39 @@ export class RedisStorage implements IStorage {
     return `u:${user}:activities`;
   }
 
+  async getReleaseAnnouncement(): Promise<ReleaseAnnouncement | null> {
+    const value = await withRetry(() =>
+      this.client.get('site:release-announcement')
+    );
+    return value ? (JSON.parse(value) as ReleaseAnnouncement) : null;
+  }
+
+  async setReleaseAnnouncement(
+    announcement: ReleaseAnnouncement
+  ): Promise<void> {
+    await withRetry(() =>
+      this.client.set('site:release-announcement', JSON.stringify(announcement))
+    );
+  }
+
+  async getAnnouncementRead(username: string): Promise<string | null> {
+    const value = await withRetry(() =>
+      this.client.get(
+        'u:' + encodeURIComponent(username) + ':announcement-read'
+      )
+    );
+    return value ? String(value) : null;
+  }
+
+  async setAnnouncementRead(username: string, id: string): Promise<void> {
+    await withRetry(() =>
+      this.client.set(
+        'u:' + encodeURIComponent(username) + ':announcement-read',
+        id
+      )
+    );
+  }
+
   async addActivityLog(userName: string, log: ActivityLog): Promise<void> {
     const key = this.activityKey(userName);
     await withRetry(() => this.client.lPush(key, JSON.stringify(log)));
@@ -446,18 +483,18 @@ export class RedisStorage implements IStorage {
     await withRetry(() => this.client.del(this.downloadKey(userName, id)));
   }
 
-private folKey(user: string, key: string) {
+  private folKey(user: string, key: string) {
     return `u:${user}:fol:${key}`;
   }
 
-async getFollowing(userName: string, key: string): Promise<Following | null> {
+  async getFollowing(userName: string, key: string): Promise<Following | null> {
     const val = await withRetry(() =>
       this.client.get(this.folKey(userName, key))
     );
     return val ? (JSON.parse(val) as Following) : null;
   }
 
-async setFollowing(
+  async setFollowing(
     userName: string,
     key: string,
     following: Following
@@ -467,9 +504,7 @@ async setFollowing(
     );
   }
 
-async getAllFollowings(
-    userName: string
-  ): Promise<Record<string, Following>> {
+  async getAllFollowings(userName: string): Promise<Record<string, Following>> {
     const pattern = `u:${userName}:fol:*`;
     const keys: string[] = await withRetry(() => this.client.keys(pattern));
     if (keys.length === 0) return {};
@@ -486,24 +521,22 @@ async getAllFollowings(
     return result;
   }
 
-async deleteFollowing(userName: string, key: string): Promise<void> {
+  async deleteFollowing(userName: string, key: string): Promise<void> {
     await withRetry(() => this.client.del(this.folKey(userName, key)));
   }
 
-private todayUpdatedKey(user: string) {
+  private todayUpdatedKey(user: string) {
     return `u:${user}:today_updated`; // u:username:today_updated
   }
 
-async getTodayUpdated(
-    userName: string
-  ): Promise<TodayUpdatedRecord | null> {
+  async getTodayUpdated(userName: string): Promise<TodayUpdatedRecord | null> {
     const val = await withRetry(() =>
       this.client.get(this.todayUpdatedKey(userName))
     );
     return val ? (JSON.parse(val) as TodayUpdatedRecord) : null;
   }
 
-async setTodayUpdated(
+  async setTodayUpdated(
     userName: string,
     record: TodayUpdatedRecord
   ): Promise<void> {

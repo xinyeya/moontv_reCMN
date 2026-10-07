@@ -2,6 +2,7 @@
 
 'use client';
 
+import { Cast } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
@@ -50,6 +51,7 @@ export default function PlayClient() {
     currentEpisodeIndex,
     videoUrl,
     skipConfig,
+    handleCineCast,
     // 播放器
     artRef,
     isVideoLoading,
@@ -121,11 +123,20 @@ export default function PlayClient() {
         <div className='flex items-center gap-3 px-3 pt-3 pb-2 lg:px-0 lg:pt-4'>
           <BackButton showLabel />
           {videoTitle && (
-            <span className='truncate text-sm text-gray-500 dark:text-gray-400'>
+            <span className='min-w-0 flex-1 truncate text-sm text-gray-500 dark:text-gray-400'>
               {videoTitle}
               {totalEpisodes > 1 && ` · 第 ${currentEpisodeIndex + 1} 集`}
             </span>
           )}
+          <button
+            type='button'
+            onClick={handleCineCast}
+            aria-label='投屏到电视或投影仪'
+            className='ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-green-600 hover:bg-green-50 dark:text-green-400 dark:hover:bg-green-900/30'
+          >
+            <Cast className='h-5 w-5' />
+            投屏
+          </button>
         </div>
 
         {/* 播放器和选集 */}
@@ -211,7 +222,7 @@ export default function PlayClient() {
           }
           className='mb-3 rounded-lg border border-green-600 px-4 py-2 text-sm text-green-700 dark:text-green-400'
         >
-          切换原版播放器（投屏 / iKun弹幕）
+          切换原版播放器（iKun弹幕）
         </button>
         <VideoDetailPanel
           videoTitle={videoTitle}

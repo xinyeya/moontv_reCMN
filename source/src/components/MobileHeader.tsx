@@ -1,44 +1,38 @@
 'use client';
-
+import { Search } from 'lucide-react';
 import Link from 'next/link';
 
+import AppDownloadButton from '@/components/AppDownloadButton';
+import SiteLogo from '@/components/SiteLogo';
+
 import { BackButton } from './BackButton';
-import AppDownloadButton from './AppDownloadButton';
 import { useSite } from './SiteProvider';
-import { ThemeToggle } from './ThemeToggle';
-
-interface MobileHeaderProps {
+export default function MobileHeader({
+  showBackButton = false,
+}: {
   showBackButton?: boolean;
-}
-
-const MobileHeader = ({ showBackButton = false }: MobileHeaderProps) => {
+}) {
   const { siteName } = useSite();
   return (
-    <header className='md:hidden relative w-full bg-white/70 backdrop-blur-xl border-b border-gray-200/50 shadow-sm dark:bg-gray-900/70 dark:border-gray-700/50'>
-      <div className='h-12 flex items-center justify-between px-4'>
-        {/* 左侧：返回按钮和设置按钮 */}
-        <div className='flex items-center gap-2'>
-          {showBackButton && <BackButton />}
-        </div>
-
-        {/* 右侧按钮 */}
-        <div className='flex items-center gap-2'>
-          <AppDownloadButton compact />
-          <ThemeToggle />
-        </div>
-      </div>
-
-      {/* 中间：Logo（绝对居中） */}
-      <div className='absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2'>
+    <header className='md:hidden w-full border-b border-gray-200/50 bg-white/70 backdrop-blur-xl dark:border-gray-700/50 dark:bg-gray-900/70'>
+      <div className='flex h-14 items-center gap-2 px-3'>
+        {showBackButton && <BackButton />}
         <Link
           href='/'
-          className='text-2xl font-bold text-green-600 tracking-tight hover:opacity-80 transition-opacity'
+          className='shrink-0 text-lg font-bold tracking-tight text-green-600'
         >
-          {siteName}
+          <SiteLogo alt={siteName} size={40} className='h-10 w-10' />
         </Link>
+        <Link
+          href='/search'
+          aria-label='搜索电影、剧集'
+          className='flex h-9 min-w-0 flex-1 items-center gap-2 rounded-full bg-gray-100 px-3 text-sm text-gray-500 dark:bg-gray-800 dark:text-gray-400'
+        >
+          <Search className='h-4 w-4 shrink-0' />
+          <span className='truncate'>搜索影片</span>
+        </Link>
+        <AppDownloadButton compact />
       </div>
     </header>
   );
-};
-
-export default MobileHeader;
+}

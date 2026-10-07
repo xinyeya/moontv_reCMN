@@ -8,6 +8,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import FailedSourcesDisplay from '@/enhanced/components/FailedSourcesDisplay';
 import FilterOptions from '@/enhanced/components/FilterOptions';
 import PageLayout from '@/enhanced/components/PageLayout';
+import { BackButton } from '@/enhanced/components/BackButton';
 import SearchSuggestions from '@/enhanced/components/SearchSuggestions';
 import SourceSelector from '@/enhanced/components/SourceSelector';
 import VideoCard from '@/enhanced/components/VideoCard';
@@ -580,8 +581,9 @@ const sortedAggregatedResults: { exact: [string, SearchResult[]][], others: [str
     <PageLayout activePath="/enhanced/search">
       <div className="px-4 sm:px-10 py-4 sm:py-8 overflow-visible mb-10">
         {/* 移动端搜索框和搜索源选择器 */}
-        <div className="mb-7 max-w-2xl mx-auto md:hidden">
-          <div className="flex items-center">
+        <div className="mb-7 max-w-2xl mx-auto">
+          <div className="flex items-center gap-2">
+            <BackButton className="shrink-0" />
             {/* 搜索源选择器 - 在搜索框左侧，作为一个整体 */}
             <div className="flex-shrink-0">
               <SourceSelector

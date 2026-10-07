@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 type Tab = 'history' | 'favorites' | 'downloads' | 'activity';
 
 interface UserData {
+  canViewLoginIp?: boolean;
   user: {
     username: string;
     createdAt?: number;
@@ -106,6 +107,9 @@ export function UserDataModal({
                   {source && <span>来源：{source}</span>}
                   <span>设备：{deviceText(item.device)}</span>
                   <span>时间：{formatTime(time)}</span>
+                  {data?.canViewLoginIp &&
+                    item.action === 'login' &&
+                    item.ip && <span>登录 IP：{item.ip}</span>}
                   {typeof item.progress === 'number' && (
                     <span>进度：{Math.round(item.progress)}%</span>
                   )}

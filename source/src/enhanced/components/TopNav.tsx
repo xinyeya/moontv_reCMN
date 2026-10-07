@@ -2,12 +2,26 @@
 
 'use client';
 
-import { Cat, Clapperboard, Clover, Compass, Download, Film, History, Home, Search, Trash2, Trophy, Tv, X } from 'lucide-react';
+import {
+  Cat,
+  Clapperboard,
+  Clover,
+  Compass,
+  Film,
+  History,
+  Home,
+  Search,
+  Trash2,
+  Trophy,
+  Tv,
+  X,
+} from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { memo, useEffect, useRef, useState } from 'react';
 
-import { openCineDownloads } from '@/lib/cast.client';
+import AppDownloadButton from '@/components/AppDownloadButton';
+import SiteLogo from '@/components/SiteLogo';
 
 import {
   addSearchHistory,
@@ -22,7 +36,6 @@ import SearchSuggestions from './SearchSuggestions';
 import { useSite } from './SiteProvider';
 import SourceSelector from './SourceSelector';
 import { ThemeToggle } from './ThemeToggle';
-import { UserMenu } from './UserMenu';
 
 interface TopNavProps {
   activePath?: string;
@@ -54,57 +67,6 @@ const TopNav = ({ activePath }: TopNavProps) => {
   const [showSearchBar, setShowSearchBar] = useState(false);
   const searchBarRef = useRef<HTMLDivElement>(null);
 
-  // 下载任务数量统计
-  const [downloadTaskCount, setDownloadTaskCount] = useState(0);
-
-  // 监听下载任务变化，更新角标
-  useEffect(() => {
-    const updateTaskCount = () => {
-      if (typeof window !== 'undefined') {
-        const saved = localStorage.getItem('downloadTasks');
-        if (saved) {
-          try {
-            const tasks = JSON.parse(saved);
-            // 统计未完成的任务数量（下载中、暂停、等待、错误）
-            const activeCount = tasks.filter(
-              (t: { status: string }) => 
-                t.status === 'downloading' || 
-                t.status === 'paused' || 
-                t.status === 'waiting' || 
-                t.status === 'error'
-            ).length;
-            setDownloadTaskCount(activeCount);
-          } catch {
-            setDownloadTaskCount(0);
-          }
-        } else {
-          setDownloadTaskCount(0);
-        }
-      }
-    };
-
-    // 初始加载
-    updateTaskCount();
-
-    // 监听 localStorage 变化
-    const handleStorageChange = () => {
-      updateTaskCount();
-    };
-
-    if (typeof window !== 'undefined') {
-      window.addEventListener('storage', handleStorageChange);
-      // 自定义事件：当任务列表更新时
-      window.addEventListener('downloadTasksUpdated', handleStorageChange as EventListener);
-    }
-
-    return () => {
-      if (typeof window !== 'undefined') {
-        window.removeEventListener('storage', handleStorageChange);
-        window.removeEventListener('downloadTasksUpdated', handleStorageChange as EventListener);
-      }
-    };
-  }, []);
-
   // 检查是否启用简洁模式
   const [simpleMode, setSimpleMode] = useState(false);
   const [isClient, setIsClient] = useState(false);
@@ -120,8 +82,11 @@ const TopNav = ({ activePath }: TopNavProps) => {
 
     // 加载搜索历史
     getSearchHistory().then(setSearchHistory);
-    const unsubscribe = subscribeToDataUpdates('searchHistoryUpdated', setSearchHistory);
-    
+    const unsubscribe = subscribeToDataUpdates(
+      'searchHistoryUpdated',
+      setSearchHistory
+    );
+
     return () => {
       unsubscribe();
     };
@@ -146,7 +111,7 @@ const TopNav = ({ activePath }: TopNavProps) => {
       } else {
         setSearchQuery('');
       }
-      
+
       const sources = searchParams.get('sources');
       if (sources) {
         setSearchSources(sources.split(','));
@@ -198,12 +163,12 @@ const TopNav = ({ activePath }: TopNavProps) => {
     if (trimmedQuery) {
       // 添加到搜索历史
       addSearchHistory(trimmedQuery);
-      
+
       // 如果不在搜索页面，触发加载动画
       if (pathname !== '/enhanced/search') {
         startLoading();
       }
-      
+
       const params = new URLSearchParams();
       params.set('q', trimmedQuery);
       if (searchSources.length > 0) {
@@ -226,15 +191,15 @@ const TopNav = ({ activePath }: TopNavProps) => {
     setSearchQuery(suggestion);
     setShowSuggestions(false);
     setShowHistory(false); // 选择建议时关闭历史记录
-    
+
     // 添加到搜索历史
     addSearchHistory(suggestion);
-    
+
     // 如果不在搜索页面，触发加载动画
     if (pathname !== '/enhanced/search') {
       startLoading();
     }
-    
+
     const params = new URLSearchParams();
     params.set('q', suggestion);
     if (searchSources.length > 0) {
@@ -259,15 +224,15 @@ const TopNav = ({ activePath }: TopNavProps) => {
   const handleHistoryClick = (item: string) => {
     setSearchQuery(item);
     setShowHistory(false);
-    
+
     // 添加到搜索历史（更新时间戳）
     addSearchHistory(item);
-    
+
     // 如果不在搜索页面，触发加载动画
     if (pathname !== '/enhanced/search') {
       startLoading();
     }
-    
+
     const params = new URLSearchParams();
     params.set('q', item);
     if (searchSources.length > 0) {
@@ -443,14 +408,29 @@ const TopNav = ({ activePath }: TopNavProps) => {
 
   return (
     <>
-    <header className='hidden md:block sticky top-0 z-50 w-full bg-white/80 backdrop-blur-xl border-b border-gray-200/50 shadow-sm dark:bg-gray-900/80 dark:border-gray-700/50'>
-      <div className='mx-auto px-6 h-16 flex items-center justify-between gap-6'>
-        {/* Logo */}
-        {simpleMode ? (
-          <div className='absolute left-1/2 transform -translate-x-1/2'>
+      <header className='hidden md:block sticky top-0 z-50 w-full bg-white/80 backdrop-blur-xl border-b border-gray-200/50 shadow-sm dark:bg-gray-900/80 dark:border-gray-700/50'>
+        <div className='mx-auto px-6 h-16 flex items-center justify-between gap-6'>
+          {/* Logo */}
+          {simpleMode ? (
+            <div className='absolute left-1/2 transform -translate-x-1/2'>
+              <Link
+                href='/enhanced'
+                className='flex items-center justify-center select-none hover:opacity-80 transition-opacity duration-200'
+                onClick={() => {
+                  if (active !== '/enhanced') {
+                    startLoading();
+                  }
+                }}
+              >
+                <span className='text-2xl font-bold text-green-600 tracking-tight'>
+                  <SiteLogo alt={siteName} size={40} className='h-10 w-10' />
+                </span>
+              </Link>
+            </div>
+          ) : (
             <Link
               href='/enhanced'
-              className='flex items-center justify-center select-none hover:opacity-80 transition-opacity duration-200'
+              className='flex items-center justify-center select-none hover:opacity-80 transition-opacity duration-200 flex-shrink-0'
               onClick={() => {
                 if (active !== '/enhanced') {
                   startLoading();
@@ -458,107 +438,81 @@ const TopNav = ({ activePath }: TopNavProps) => {
               }}
             >
               <span className='text-2xl font-bold text-green-600 tracking-tight'>
-                {siteName}
+                <SiteLogo alt={siteName} size={40} className='h-10 w-10' />
               </span>
             </Link>
-          </div>
-        ) : (
-          <Link
-            href='/enhanced'
-            className='flex items-center justify-center select-none hover:opacity-80 transition-opacity duration-200 flex-shrink-0'
-            onClick={() => {
-              if (active !== '/enhanced') {
-                startLoading();
-              }
-            }}
-          >
-            <span className='text-2xl font-bold text-green-600 tracking-tight'>
-              {siteName}
-            </span>
-          </Link>
-        )}
+          )}
 
-        {/* 导航菜单 */}
-        <nav className='flex items-center gap-1 flex-shrink-0'>
-        {isClient && !simpleMode && (
-          <Link
-            href='/enhanced'
-            onClick={() => {
-              if (active !== '/enhanced') {
-                startLoading();
-              }
-              setActive('/enhanced');
-            }}
-            data-active={active === '/enhanced'}
-            className='group flex items-center gap-2 px-4 py-2 rounded-lg text-gray-700 hover:bg-gray-100/50 hover:text-green-600 data-[active=true]:bg-green-500/10 data-[active=true]:text-green-600 font-medium transition-colors duration-200 dark:text-gray-300 dark:hover:text-green-400 dark:hover:bg-gray-700/50 dark:data-[active=true]:bg-green-500/10 dark:data-[active=true]:text-green-400'
-          >
-            <Home className='h-4 w-4' />
-            <span>首页</span>
-          </Link>
-        )}
-
-          {isClient && !simpleMode && menuItems.map((item) => {
-            const typeMatch = item.href.match(/type=([^&]+)/)?.[1];
-            const decodedActive = decodeURIComponent(active);
-            const decodedItemHref = decodeURIComponent(item.href);
-            const isActive =
-              decodedActive === decodedItemHref ||
-              (decodedActive.startsWith('/enhanced/douban') &&
-                decodedActive.includes(`type=${typeMatch}`));
-            const Icon = item.icon;
-
-            return (
+          {/* 导航菜单 */}
+          <nav className='flex items-center gap-1 flex-shrink-0'>
+            {isClient && !simpleMode && (
               <Link
-                key={item.label}
-                href={item.href}
+                href='/enhanced'
                 onClick={() => {
-                  if (!isActive) {
+                  if (active !== '/enhanced') {
                     startLoading();
                   }
-                  setActive(item.href);
+                  setActive('/enhanced');
                 }}
-                data-active={isActive}
+                data-active={active === '/enhanced'}
                 className='group flex items-center gap-2 px-4 py-2 rounded-lg text-gray-700 hover:bg-gray-100/50 hover:text-green-600 data-[active=true]:bg-green-500/10 data-[active=true]:text-green-600 font-medium transition-colors duration-200 dark:text-gray-300 dark:hover:text-green-400 dark:hover:bg-gray-700/50 dark:data-[active=true]:bg-green-500/10 dark:data-[active=true]:text-green-400'
               >
-                <Icon className='h-4 w-4' />
-                <span>{item.label}</span>
+                <Home className='h-4 w-4' />
+                <span>首页</span>
               </Link>
-            );
-          })}
-        </nav>
-
-        {/* 中间占位区域 */}
-        <div className='flex-1'></div>
-
-        {/* 搜索栏 / 搜索按钮 */}
-        <div className='flex items-center justify-end'>
-          {showSearchBar && searchBarContent}
-          {!showSearchBar && searchButton}
-        </div>
-
-        {/* 右侧按钮组 */}
-        <div className='flex items-center gap-2 flex-shrink-0 mr-9'>
-          <button
-            onClick={() => {
-              if (typeof window !== 'undefined') {
-                openCineDownloads() || window.dispatchEvent(new Event('showDownloadManager'));
-              }
-            }}
-            className='p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors relative'
-            title='下载管理器'
-          >
-            <Download className='h-5 w-5' />
-            {downloadTaskCount > 0 && (
-              <span className='absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center'>
-                {downloadTaskCount > 99 ? '99+' : downloadTaskCount}
-              </span>
             )}
-          </button>
-          <ThemeToggle />
-          <UserMenu />
+
+            {isClient &&
+              !simpleMode &&
+              menuItems.map((item) => {
+                const typeMatch = item.href.match(/type=([^&]+)/)?.[1];
+                const decodedActive = decodeURIComponent(active);
+                const decodedItemHref = decodeURIComponent(item.href);
+                const isActive =
+                  decodedActive === decodedItemHref ||
+                  (decodedActive.startsWith('/enhanced/douban') &&
+                    decodedActive.includes(`type=${typeMatch}`));
+                const Icon = item.icon;
+
+                return (
+                  <Link
+                    key={item.label}
+                    href={item.href}
+                    onClick={() => {
+                      if (!isActive) {
+                        startLoading();
+                      }
+                      setActive(item.href);
+                    }}
+                    data-active={isActive}
+                    className='group flex items-center gap-2 px-4 py-2 rounded-lg text-gray-700 hover:bg-gray-100/50 hover:text-green-600 data-[active=true]:bg-green-500/10 data-[active=true]:text-green-600 font-medium transition-colors duration-200 dark:text-gray-300 dark:hover:text-green-400 dark:hover:bg-gray-700/50 dark:data-[active=true]:bg-green-500/10 dark:data-[active=true]:text-green-400'
+                  >
+                    <Icon className='h-4 w-4' />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+          </nav>
+
+          {/* 中间占位区域 */}
+          <div className='flex-1'></div>
+
+          {/* 搜索栏 / 搜索按钮 */}
+          <div className='flex items-center justify-end'>
+            {showSearchBar && searchBarContent}
+            {!showSearchBar && searchButton}
+          </div>
+
+          {/* 右侧按钮组 */}
+          <div className='flex items-center gap-2 flex-shrink-0 mr-9'>
+            <AppDownloadButton compact />
+            <ThemeToggle />
+            <Link href='/enhanced/mine' aria-label='我的' className='p-2'>
+              <SiteLogo size={24} alt='用户头像' />
+            </Link>
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
     </>
   );
 };
@@ -566,4 +520,3 @@ const TopNav = ({ activePath }: TopNavProps) => {
 // 使用 React.memo 优化，避免父组件更新时导致不必要的重新渲染
 // 由于 TopNav 主要依赖内部 hooks 和全局状态，不需要 props 比较函数
 export default memo(TopNav);
-

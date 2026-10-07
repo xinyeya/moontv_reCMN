@@ -37,9 +37,11 @@ import Swal from 'sweetalert2';
 import { AdminConfig, AdminConfigResult } from '@/lib/admin.types';
 import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
 
+import AnnouncementPublisher from '@/components/admin/AnnouncementPublisher';
 import EnhancedAccessSettings from '@/components/admin/EnhancedAccessSettings';
 import { InviteManager } from '@/components/admin/InviteManager';
 import { UserDataModal } from '@/components/admin/UserDataModal';
+import { UserInvitesModal } from '@/components/admin/UserInvitesModal';
 import PageLayout from '@/components/PageLayout';
 
 // 统一弹窗方法（必须在首次使用前定义）
@@ -135,6 +137,9 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
     enableRegistration: false,
     requireLogin: true,
   });
+  const [selectedInviteUser, setSelectedInviteUser] = useState<string | null>(
+    null
+  );
   const [selectedDataUser, setSelectedDataUser] = useState<string | null>(null);
   const [showAddUserForm, setShowAddUserForm] = useState(false);
   const [showChangePasswordForm, setShowChangePasswordForm] = useState(false);
@@ -581,6 +586,22 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
                       >
                         <td className='px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-gray-100'>
                           {user.username}
+                          <div className='mt-1 text-xs font-normal text-gray-500'>
+                            邀请人：{user.invitedBy || '未记录'}
+                          </div>
+                          <button
+                            type='button'
+                            onClick={() => setSelectedInviteUser(user.username)}
+                            className='mt-1 text-xs font-normal text-green-600 hover:underline dark:text-green-400'
+                          >
+                            已邀请{' '}
+                            {
+                              config.UserConfig.Users.filter(
+                                (member) => member.invitedBy === user.username
+                              ).length
+                            }{' '}
+                            人
+                          </button>
                         </td>
                         <td className='px-6 py-4 whitespace-nowrap'>
                           <span
@@ -611,12 +632,14 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
                           </span>
                         </td>
                         <td className='px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2'>
-                          <button
-                            onClick={() => setSelectedDataUser(user.username)}
-                            className='inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium bg-green-100 text-green-800 hover:bg-green-200 dark:bg-green-900/40 dark:text-green-200 transition-colors'
-                          >
-                            <Eye size={13} /> 查看数据
-                          </button>
+                          {role === 'owner' && (
+                            <button
+                              onClick={() => setSelectedDataUser(user.username)}
+                              className='inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium bg-green-100 text-green-800 hover:bg-green-200 dark:bg-green-900/40 dark:text-green-200 transition-colors'
+                            >
+                              <Eye size={13} /> 查看数据
+                            </button>
+                          )}
                           {/* 修改密码按钮 */}
                           {canChangePassword && (
                             <button
@@ -688,7 +711,16 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
           </table>
         </div>
       </div>
-      {selectedDataUser && (
+      {selectedInviteUser && (
+        <UserInvitesModal
+          username={selectedInviteUser}
+          users={(config?.UserConfig.Users || []).filter(
+            (user) => user.invitedBy === selectedInviteUser
+          )}
+          onClose={() => setSelectedInviteUser(null)}
+        />
+      )}
+      {role === 'owner' && selectedDataUser && (
         <UserDataModal
           username={selectedDataUser}
           onClose={() => setSelectedDataUser(null)}
@@ -1516,45 +1548,6 @@ const SiteConfigComponent = ({ config }: { config: AdminConfig | null }) => {
         />
       </div>
 
-      {/* 站点公告 */}
-      <div>
-        <label
-          className={`block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 ${
-            isD1Storage || isUpstashStorage ? 'opacity-50' : ''
-          }`}
-        >
-          站点公告
-          {isD1Storage && (
-            <span className='ml-2 text-xs text-gray-500 dark:text-gray-400'>
-              (D1 环境下请通过环境变量修改)
-            </span>
-          )}
-          {isUpstashStorage && (
-            <span className='ml-2 text-xs text-gray-500 dark:text-gray-400'>
-              (Upstash 环境下请通过环境变量修改)
-            </span>
-          )}
-        </label>
-        <textarea
-          value={siteSettings.Announcement}
-          onChange={(e) =>
-            !isD1Storage &&
-            !isUpstashStorage &&
-            setSiteSettings((prev) => ({
-              ...prev,
-              Announcement: e.target.value,
-            }))
-          }
-          disabled={isD1Storage || isUpstashStorage}
-          rows={3}
-          className={`w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-green-500 focus:border-transparent ${
-            isD1Storage || isUpstashStorage
-              ? 'opacity-50 cursor-not-allowed'
-              : ''
-          }`}
-        />
-      </div>
-
       {/* 搜索接口可拉取最大页数 */}
       <div>
         <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
@@ -1838,7 +1831,6 @@ function AdminPageClient() {
               管理员设置
             </h1>
             <div className='space-y-4'>
-
               {Array.from({ length: 3 }).map((_, index) => (
                 <div
                   key={index}
@@ -1889,10 +1881,11 @@ function AdminPageClient() {
             onToggle={() => toggleTab('siteConfig')}
           >
             <SiteConfigComponent config={config} />
+            {role === 'owner' && <EnhancedAccessSettings />}
+            {role === 'owner' && <AnnouncementPublisher />}
           </CollapsibleTab>
 
           <div className='space-y-4'>
-            {role === 'owner' && <EnhancedAccessSettings />}
             {/* 用户配置标签 */}
             <CollapsibleTab
               title='用户配置'

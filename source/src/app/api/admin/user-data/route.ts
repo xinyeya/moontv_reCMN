@@ -2,6 +2,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 
+import { activityForDisplay } from '@/lib/activity';
 import { requireAdmin } from '@/lib/admin-auth';
 import { getConfig } from '@/lib/config';
 import { getStorage } from '@/lib/db';
@@ -10,7 +11,13 @@ export const runtime = 'nodejs';
 
 export async function GET(request: NextRequest) {
   try {
-    await requireAdmin(request);
+    const viewer = await requireAdmin(request);
+    if (viewer.role !== 'owner') {
+      return NextResponse.json(
+        { error: '仅站长可以查看用户数据' },
+        { status: 403 }
+      );
+    }
     const username = request.nextUrl.searchParams.get('username')?.trim();
     if (!username) {
       return NextResponse.json({ error: '缺少用户名' }, { status: 400 });
@@ -43,6 +50,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       {
         user,
+        canViewLoginIp: viewer.role === 'owner',
         summary: {
           playRecords: playRecords.length,
           favorites: favorites.length,
@@ -52,7 +60,9 @@ export async function GET(request: NextRequest) {
         playRecords,
         favorites,
         downloads,
-        activities,
+        activities: activities.map((log) =>
+          activityForDisplay(log, viewer.role)
+        ),
       },
       { headers: { 'Cache-Control': 'no-store' } }
     );
@@ -60,8 +70,22 @@ export async function GET(request: NextRequest) {
     console.error('读取用户数据失败:', error);
     const message = (error as Error).message;
     return NextResponse.json(
-      { error: message === 'UNAUTHORIZED' ? '未登录' : '读取用户数据失败' },
-      { status: message === 'UNAUTHORIZED' ? 401 : 500 }
+      {
+        error:
+          message === 'UNAUTHORIZED'
+            ? '未登录'
+            : message === 'FORBIDDEN'
+            ? '权限不足'
+            : '读取用户数据失败',
+      },
+      {
+        status:
+          message === 'UNAUTHORIZED'
+            ? 401
+            : message === 'FORBIDDEN'
+            ? 403
+            : 500,
+      }
     );
   }
 }

@@ -18,6 +18,8 @@ function internalOrigin(request: NextRequest): string {
 }
 
 async function getRequireLogin(request: NextRequest): Promise<boolean> {
+  // Public browsing remains available; account routes are checked separately.
+  if (process.env.NEXT_PUBLIC_REQUIRE_LOGIN === 'false') return false;
   const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';
   if (storageType === 'localstorage') {
     return process.env.NEXT_PUBLIC_REQUIRE_LOGIN !== 'false';
@@ -82,6 +84,8 @@ function isAccountProtectedPath(pathname: string): boolean {
     '/api/searchhistory',
     '/api/skipconfigs',
     '/api/migrate',
+    '/api/invite',
+    '/api/announcement/read',
     '/api/downloads',
     '/api/danmaku',
     '/api/enhanced',
@@ -216,7 +220,12 @@ function handleAuthFailure(
 
 // 判断是否需要跳过认证的路径
 function shouldSkipAuth(pathname: string): boolean {
-  if (pathname === '/mine' || pathname === '/api/enhanced-access') return true;
+  if (
+    pathname === '/mine' ||
+    pathname === '/api/enhanced-access' ||
+    pathname === '/api/announcement'
+  )
+    return true;
   if (
     pathname === '/api/enhanced/tvbox/config' ||
     pathname === '/api/enhanced/tvbox/categories'

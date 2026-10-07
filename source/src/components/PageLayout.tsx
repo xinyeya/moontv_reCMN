@@ -1,5 +1,5 @@
-import { BackButton } from './BackButton';
 import AppDownloadButton from './AppDownloadButton';
+import { BackButton } from './BackButton';
 import MobileBottomNav from './MobileBottomNav';
 import MobileHeader from './MobileHeader';
 import Sidebar from './Sidebar';
@@ -11,10 +11,15 @@ interface PageLayoutProps {
 }
 
 const PageLayout = ({ children, activePath = '/' }: PageLayoutProps) => {
+  const hideHeader = ['/mine', '/admin'].some(
+    (path) => activePath === path || activePath.startsWith(path + '/')
+  );
   return (
     <div className='w-full min-h-screen'>
       {/* 移动端头部 */}
-      <MobileHeader showBackButton={['/play'].includes(activePath)} />
+      {!hideHeader && (
+        <MobileHeader showBackButton={['/play'].includes(activePath)} />
+      )}
 
       {/* 主要布局容器 */}
       <div className='flex md:grid md:grid-cols-[auto_1fr] w-full min-h-screen md:min-h-auto'>
@@ -33,10 +38,12 @@ const PageLayout = ({ children, activePath = '/' }: PageLayoutProps) => {
           )}
 
           {/* 桌面端顶部按钮 */}
-          <div className='absolute top-2 right-4 z-20 hidden md:flex items-center gap-2'>
-            <AppDownloadButton compact />
-            <ThemeToggle />
-          </div>
+          {!hideHeader && (
+            <div className='absolute top-2 right-4 z-20 hidden md:flex items-center gap-2'>
+              <AppDownloadButton compact />
+              <ThemeToggle />
+            </div>
+          )}
 
           {/* 主内容 */}
           <main

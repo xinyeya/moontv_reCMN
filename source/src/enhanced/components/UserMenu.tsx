@@ -10,12 +10,13 @@ import {
   LogOut,
   Settings,
   Shield,
-  User,
   X,
 } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+
+import SiteLogo from '@/components/SiteLogo';
 
 import { getAuthInfoFromBrowserCookie } from '@/enhanced/lib/auth';
 import {
@@ -32,7 +33,11 @@ interface AuthInfo {
   role?: 'owner' | 'admin' | 'user';
 }
 
-export const UserMenu: React.FC = () => {
+export const UserMenu = ({
+  settingsPage = false,
+}: {
+  settingsPage?: boolean;
+}) => {
   const router = useRouter();
   const pathname = usePathname();
   const { startLoading } = useNavigationLoading();
@@ -145,10 +150,10 @@ export const UserMenu: React.FC = () => {
   };
 
   useEffect(() => {
-    if (isSettingsOpen) {
+    if (isSettingsOpen && !settingsPage) {
       fetchTvboxConfig();
     }
-  }, [isSettingsOpen]);
+  }, [isSettingsOpen, settingsPage]);
 
   // 确保组件已挂载
   useEffect(() => {
@@ -690,13 +695,21 @@ export const UserMenu: React.FC = () => {
   const settingsPanel = (
     <>
       {/* 背景遮罩 */}
-      <div
-        className='fixed inset-0 bg-black/50 backdrop-blur-sm z-[1000]'
-        onClick={handleCloseSettings}
-      />
+      {!settingsPage && (
+        <div
+          className='fixed inset-0 bg-black/50 backdrop-blur-sm z-[1000]'
+          onClick={handleCloseSettings}
+        />
+      )}
 
       {/* 设置面板 */}
-      <div className='fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-xl max-h-[90vh] bg-white dark:bg-gray-900 rounded-xl shadow-xl z-[1001] p-6 overflow-y-auto'>
+      <div
+        className={
+          settingsPage
+            ? 'mx-auto w-full max-w-xl rounded-2xl bg-white p-6 dark:bg-gray-900'
+            : 'fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-xl max-h-[90vh] bg-white dark:bg-gray-900 rounded-xl shadow-xl z-[1001] p-6 overflow-y-auto'
+        }
+      >
         {/* 标题栏 */}
         <div className='flex items-center justify-between mb-6'>
           <div className='flex items-center gap-3'>
@@ -712,7 +725,11 @@ export const UserMenu: React.FC = () => {
             </button>
           </div>
           <button
-            onClick={handleCloseSettings}
+            onClick={
+              settingsPage
+                ? () => router.push('/enhanced/mine')
+                : handleCloseSettings
+            }
             className='w-8 h-8 p-1 rounded-full flex items-center justify-center text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors'
             aria-label='Close'
           >
@@ -723,7 +740,7 @@ export const UserMenu: React.FC = () => {
         {/* 设置项 */}
         <div className='space-y-6'>
           {/* 简洁模式下隐藏所有代理相关设置 */}
-          {!simpleMode && (
+          {!settingsPage && !simpleMode && (
             <>
               {/* 豆瓣数据源选择 */}
               <div className='space-y-3'>
@@ -1129,96 +1146,102 @@ export const UserMenu: React.FC = () => {
           {/* 分割线 */}
           <div className='border-t border-gray-200 dark:border-gray-700'></div>
 
-          {/* TVBox 接口状态 */}
-          <div className='space-y-3'>
-            <h4 className='text-sm font-medium text-gray-700 dark:text-gray-300'>
-              TVBox 接口
-            </h4>
+          {!settingsPage && (
+            <>
+              {/* TVBox 接口状态 */}
+              <div className='space-y-3'>
+                <h4 className='text-sm font-medium text-gray-700 dark:text-gray-300'>
+                  TVBox 接口
+                </h4>
 
-            {/* 状态和接口地址同行 */}
-            <div className='flex items-center gap-3'>
-              {/* 状态徽章 */}
-              <div
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-medium shrink-0 ${
-                  tvboxEnabled
-                    ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400'
-                    : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400'
-                }`}
-              >
-                <div
-                  className={`w-2 h-2 rounded-full ${
-                    tvboxEnabled ? 'bg-green-500 animate-pulse' : 'bg-gray-400'
-                  }`}
-                />
-                <span>{tvboxEnabled ? '已开启' : '未开启'}</span>
-              </div>
-
-              {/* 接口地址 */}
-              {tvboxEnabled && tvboxUrl ? (
-                <>
-                  <input
-                    ref={(input) => {
-                      if (input) {
-                        const url = new URL(tvboxUrl);
-                        url.searchParams.set('pwd', tvboxPassword || '');
-                        input.value = url.toString();
-                      }
-                    }}
-                    type='text'
-                    className='flex-1 min-w-0 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100'
-                    readOnly
-                  />
-                  <button
-                    type='button'
-                    className='shrink-0 px-3 py-2 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors'
-                    onClick={(e) => {
-                      const input = e.currentTarget
-                        .previousElementSibling as HTMLInputElement;
-                      navigator.clipboard.writeText(input.value);
-                    }}
+                {/* 状态和接口地址同行 */}
+                <div className='flex items-center gap-3'>
+                  {/* 状态徽章 */}
+                  <div
+                    className={`flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-medium shrink-0 ${
+                      tvboxEnabled
+                        ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400'
+                        : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400'
+                    }`}
                   >
-                    复制
-                  </button>
-                </>
-              ) : (
-                !tvboxEnabled && (
-                  <span className='text-xs text-gray-500 dark:text-gray-400'>
-                    {storageType === 'localstorage'
-                      ? '请修改环境变量 TVBOX_ENABLED 以开启'
-                      : isPrivileged
-                      ? '请前往管理面板的站点配置中开启'
-                      : '请联系管理员开启'}
-                  </span>
-                )
-              )}
-            </div>
+                    <div
+                      className={`w-2 h-2 rounded-full ${
+                        tvboxEnabled
+                          ? 'bg-green-500 animate-pulse'
+                          : 'bg-gray-400'
+                      }`}
+                    />
+                    <span>{tvboxEnabled ? '已开启' : '未开启'}</span>
+                  </div>
 
-            {/* 说明文字和提示 */}
-            {tvboxEnabled && tvboxUrl && (
-              <div className='space-y-2'>
-                <p className='text-xs text-gray-500 dark:text-gray-400'>
-                  将该地址填入 TVBox 的订阅/配置接口即可使用。
-                </p>
+                  {/* 接口地址 */}
+                  {tvboxEnabled && tvboxUrl ? (
+                    <>
+                      <input
+                        ref={(input) => {
+                          if (input) {
+                            const url = new URL(tvboxUrl);
+                            url.searchParams.set('pwd', tvboxPassword || '');
+                            input.value = url.toString();
+                          }
+                        }}
+                        type='text'
+                        className='flex-1 min-w-0 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100'
+                        readOnly
+                      />
+                      <button
+                        type='button'
+                        className='shrink-0 px-3 py-2 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors'
+                        onClick={(e) => {
+                          const input = e.currentTarget
+                            .previousElementSibling as HTMLInputElement;
+                          navigator.clipboard.writeText(input.value);
+                        }}
+                      >
+                        复制
+                      </button>
+                    </>
+                  ) : (
+                    !tvboxEnabled && (
+                      <span className='text-xs text-gray-500 dark:text-gray-400'>
+                        {storageType === 'localstorage'
+                          ? '请修改环境变量 TVBOX_ENABLED 以开启'
+                          : isPrivileged
+                          ? '请前往管理面板的站点配置中开启'
+                          : '请联系管理员开启'}
+                      </span>
+                    )
+                  )}
+                </div>
 
-                {storageType === 'localstorage' && (
-                  <p className='text-xs text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 px-3 py-2 rounded-lg'>
-                    💡 本地模式，开关由环境变量 TVBOX_ENABLED 控制，口令为
-                    PASSWORD
-                  </p>
-                )}
+                {/* 说明文字和提示 */}
+                {tvboxEnabled && tvboxUrl && (
+                  <div className='space-y-2'>
+                    <p className='text-xs text-gray-500 dark:text-gray-400'>
+                      将该地址填入 TVBox 的订阅/配置接口即可使用。
+                    </p>
 
-                {isPrivileged && storageType !== 'localstorage' && (
-                  <p className='text-xs text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 px-3 py-2 rounded-lg'>
-                    💡 如需修改 TVBox
-                    配置（开关/密码），请前往管理面板的站点配置
-                  </p>
+                    {storageType === 'localstorage' && (
+                      <p className='text-xs text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 px-3 py-2 rounded-lg'>
+                        💡 本地模式，开关由环境变量 TVBOX_ENABLED 控制，口令为
+                        PASSWORD
+                      </p>
+                    )}
+
+                    {isPrivileged && storageType !== 'localstorage' && (
+                      <p className='text-xs text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 px-3 py-2 rounded-lg'>
+                        💡 如需修改 TVBox
+                        配置（开关/密码），请前往管理面板的站点配置
+                      </p>
+                    )}
+                  </div>
                 )}
               </div>
-            )}
-          </div>
 
-          {/* 分割线 */}
-          <div className='border-t border-gray-200 dark:border-gray-700'></div>
+              {/* 分割线 */}
+              <div className='border-t border-gray-200 dark:border-gray-700'></div>
+            </>
+          )}
 
           {/* 简洁模式设置 */}
           <div className='flex items-center justify-between'>
@@ -1348,6 +1371,8 @@ export const UserMenu: React.FC = () => {
     </>
   );
 
+  if (settingsPage) return settingsPanel;
+
   return (
     <>
       <div className='relative'>
@@ -1356,7 +1381,7 @@ export const UserMenu: React.FC = () => {
           className='w-10 h-10 p-2 rounded-full flex items-center justify-center text-gray-600 hover:bg-gray-200/50 dark:text-gray-300 dark:hover:bg-gray-700/50 transition-colors'
           aria-label='User Menu'
         >
-          <User className='w-full h-full' />
+          <SiteLogo size={24} alt='用户头像' />
         </button>
         {updateStatus === UpdateStatus.HAS_UPDATE && (
           <div className='absolute top-[2px] right-[2px] w-2 h-2 bg-yellow-500 rounded-full'></div>
