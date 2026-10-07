@@ -508,14 +508,14 @@ export default function VideoCard({
               
               if (isBangumi) {
                 // 动漫 → Bangumi
-                window.open(`https://bangumi.tv/subject/${actualDoubanId}`, "_blank");
+                window.open(`https://www.yinhuadm.cc/v/${actualDoubanId}.html`, "_blank");
               } else {
                 // 默认 → 豆瓣
                 window.open(`https://movie.douban.com/subject/${actualDoubanId}`, "_blank");
               }
             }}
             className="absolute bottom-2 left-2 bg-green-500 text-white text-xs font-bold w-8 h-8 rounded-full flex items-center justify-center shadow-md hover:bg-green-600 hover:scale-[1.1] transition-all duration-300 ease-out opacity-0 group-hover:opacity-100 cursor-pointer"
-            title={isBangumi ? "跳转到 Bangumi" : "跳转到豆瓣"}
+            title={isBangumi ? "跳转到樱花动漫" : "跳转到豆瓣"}
           >
             <svg
               width='16'
@@ -715,11 +715,11 @@ export default function VideoCard({
             ? [
                 {
                   id: 'open-link',
-                  label: isBangumi ? '打开 Bangumi 页面' : '打开豆瓣页面',
+                  label: isBangumi ? '打开樱花动漫页面' : '打开豆瓣页面',
                   icon: <Link size={18} />,
                   onClick: () => {
                     if (isBangumi) {
-                      window.open(`https://bangumi.tv/subject/${actualDoubanId}`, '_blank');
+                      window.open(`https://www.yinhuadm.cc/v/${actualDoubanId}.html`, '_blank');
                     } else {
                       window.open(`https://movie.douban.com/subject/${actualDoubanId}`, '_blank');
                     }

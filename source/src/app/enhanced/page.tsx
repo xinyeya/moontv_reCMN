@@ -1086,7 +1086,9 @@ function HomeClient() {
                                 className='min-w-[96px] w-24 sm:min-w-[180px] sm:w-44'
                               >
                                 <VideoCard
-                                  from='douban'
+                                  from='search'
+                                  source='anime-yinhua'
+                                  id={String(anime.id)}
                                   title={anime.name_cn || anime.name}
                                   poster={
                                     anime.images.large ||

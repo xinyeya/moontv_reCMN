@@ -23,7 +23,8 @@ export interface BangumiCalendarData {
 }
 
 export async function GetBangumiCalendarData(): Promise<BangumiCalendarData[]> {
-  const response = await fetch('https://api.bgm.tv/calendar');
+  const response = await fetch('/api/enhanced/anime/calendar', { cache: 'no-store' });
+  if (!response.ok) throw new Error('樱花动漫周表获取失败');
   const data = await response.json();
   const filteredData = data.map((item: BangumiCalendarData) => ({
     ...item,

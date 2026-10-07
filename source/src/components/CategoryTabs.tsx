@@ -24,7 +24,7 @@ export default function CategoryTabs({
       aria-label='影视分类'
       className={
         enhanced
-          ? 'mb-5 flex overflow-x-auto border-b border-gray-200 dark:border-gray-700'
+          ? 'mb-5 flex overflow-x-auto border-b border-gray-200 dark:border-gray-700 md:hidden'
           : 'mb-5 flex gap-2 overflow-x-auto pb-1'
       }
     >

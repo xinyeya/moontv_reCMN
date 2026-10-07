@@ -26,7 +26,7 @@ const ConditionalNav = () => {
     return null;
   }
 
-  const hideHeader = [
+  const hideMobileHeader = [
     '/enhanced/admin',
     '/enhanced/search',
     '/enhanced/douban',
@@ -37,12 +37,12 @@ const ConditionalNav = () => {
   return (
     <>
       {/* 移动端头部 - 固定在根布局，避免页面切换时重新渲染 */}
-      {!hideHeader && pathname !== '/enhanced/ranking' && (
+      {!hideMobileHeader && pathname !== '/enhanced/ranking' && (
         <MobileHeader showBackButton={false} />
       )}
 
       {/* 桌面端顶部导航栏 - 固定在根布局，避免页面切换时重新渲染 */}
-      {!hideHeader && <TopNav />}
+      <TopNav />
 
       {/* 移动端底部导航 - 固定在根布局，避免页面切换时重新渲染 */}
       <div className='md:hidden'>

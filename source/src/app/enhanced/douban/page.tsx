@@ -679,7 +679,9 @@ function DoubanPageClient() {
                 doubanData.map((item, index) => (
                   <div key={`${item.title}-${index}`} className='w-full'>
                     <VideoCard
-                      from='douban'
+                      from={type === 'anime' && primarySelection === '每日放送' ? 'search' : 'douban'}
+                      source={type === 'anime' && primarySelection === '每日放送' ? 'anime-yinhua' : undefined}
+                      id={type === 'anime' && primarySelection === '每日放送' ? String(item.id) : undefined}
                       title={item.title}
                       poster={item.poster}
                       douban_id={Number(item.id)}

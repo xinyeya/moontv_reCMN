@@ -371,6 +371,8 @@ export function usePlayEngine() {
 
   // 视频播放地址
   const [videoUrl, setVideoUrl] = useState('');
+  const animeResolveVersion = useRef(0);
+  useEffect(() => () => { animeResolveVersion.current++; }, []);
 
   // 总集数
   const totalEpisodes = detail?.episodes?.length || 0;
@@ -681,6 +683,7 @@ export function usePlayEngine() {
     detailData: SearchResult | null,
     episodeIndex: number
   ) => {
+    const version = ++animeResolveVersion.current;
     if (
       !detailData ||
       !detailData.episodes ||
@@ -690,6 +693,22 @@ export function usePlayEngine() {
       return;
     }
     const newUrl = detailData?.episodes[episodeIndex] || '';
+    if (!newUrl && detailData.source.startsWith('anime-')) {
+      setVideoUrl('');
+      setError('当前来源缺少这一集，请切换其他播放源');
+      return;
+    }
+    if (newUrl.startsWith('/api/enhanced/anime/media/')) {
+      setVideoUrl('');
+      fetch(`${newUrl}?resolve=1`, { cache: 'no-store' })
+        .then(async response => {
+          const data = await response.json();
+          if (!response.ok || !data.url) throw new Error(data.error || '播放地址解析失败');
+          if (version === animeResolveVersion.current) { setError(null); setVideoUrl(data.url); }
+        })
+        .catch(error => { if (version === animeResolveVersion.current) setError(error.message || '播放地址解析失败'); });
+      return;
+    }
     if (newUrl !== videoUrl) {
       setVideoUrl(newUrl);
     }

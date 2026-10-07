@@ -1,13 +1,17 @@
-docker build -t moontv:latest .\source
+Set-Location $PSScriptRoot
+docker compose build moontv
 
 if ($LASTEXITCODE -ne 0) {
     Write-Host "Docker 构建失败"
     exit 1
 }
 
-Remove-Item .\moontv.tar -ErrorAction SilentlyContinue
+docker save -o .\maoying.tar maoying:latest
 
-docker save -o .\moontv.tar moontv:latest
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "Docker 镜像导出失败"
+    exit 1
+}
 
 Write-Host ""
-Write-Host "打包完成：D:\xinye\AI\moontv\moontv.tar"
+Write-Host "打包完成：$PSScriptRoot\maoying.tar"

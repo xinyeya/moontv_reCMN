@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { API_CONFIG,getConfig as getBaseConfig } from '@/lib/config';
 import { getStorage } from '@/lib/db';
+import { animeSites } from './anime-source';
 
 import type { AdminConfig } from './admin.types';
 import { getDefaultPlaybackSaveInterval } from './playback-settings';
@@ -34,7 +35,7 @@ export async function getAvailableApiSites(username?:string):Promise<ApiSite[]> 
  const config=await getConfig();
  const user=config.UserConfig.Users.find(u=>u.username===username);
  const group=config.UserConfig.Groups?.find(g=>g.name===user?.group);
- return config.SourceConfig.filter(s=>!s.disabled && (!group || group.sourceKeys.includes(s.key))).map(({key,name,api,detail})=>({key,name,api,detail}));
+ return [...config.SourceConfig.filter(s=>!s.disabled && (!group || group.sourceKeys.includes(s.key))).map(({key,name,api,detail})=>({key,name,api,detail})), ...animeSites.filter(s=>(!group || group.sourceKeys.includes(s.key)) && (s.key.startsWith('anime-yinhua') ? process.env.ENABLE_YINHUA !== 'false' : (process.env.PLAYBACK_PROVIDERS ?? 'ruyi,baofeng,liangzi,feifan,jisu').split(',').map(v=>v.trim()).includes(s.key.replace('anime-', ''))))];
 }
 export function refineConfig(config:AdminConfig):AdminConfig {
  const file=JSON.parse(config.ConfigFile);

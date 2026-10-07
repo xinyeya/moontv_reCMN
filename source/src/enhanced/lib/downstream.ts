@@ -1,5 +1,6 @@
 import { API_CONFIG, ApiSite, getConfig } from '@/enhanced/lib/config';
 import { SearchResult } from '@/enhanced/lib/types';
+import { animeDetail, searchAnimeSource } from './anime-source';
 import { cleanHtmlTags } from '@/enhanced/lib/utils';
 
 interface ApiSearchItem {
@@ -110,6 +111,10 @@ export async function* searchFromApiStream(
   parallel = true,
   timeout?: number
 ): AsyncGenerator<SearchResult[], void, unknown> {
+  if (apiSite.api.startsWith('internal:')) {
+    yield* searchAnimeSource(apiSite.key, query);
+    return;
+  }
   const apiUrl = apiSite.api + API_CONFIG.search.path + encodeURIComponent(query);
 
   const response = await fetchWithTimeout(apiUrl, { headers: API_CONFIG.search.headers }, timeout);
@@ -188,6 +193,7 @@ export async function* searchFromApiStream(
 
 /** 获取详情 */
 export async function getDetailFromApi(apiSite: ApiSite, id: string): Promise<SearchResult> {
+  if (apiSite.api.startsWith('internal:')) return animeDetail(apiSite.key, id);
   if (apiSite.detail) return handleSpecialSourceDetail(id, apiSite);
 
   const detailUrl = `${apiSite.api}${API_CONFIG.detail.path}${id}`;
