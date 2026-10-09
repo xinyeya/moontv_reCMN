@@ -18,7 +18,11 @@ export default function MobileBottomNav({
   return (
     <nav
       className='md:hidden fixed inset-x-0 bottom-0 z-[600] border-t border-gray-200/50 bg-white/90 backdrop-blur-xl dark:border-gray-700/50 dark:bg-gray-900/80'
-      style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+      style={{
+        paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+        paddingLeft: 'env(safe-area-inset-left, 0px)',
+        paddingRight: 'env(safe-area-inset-right, 0px)',
+      }}
     >
       <ul className='flex'>
         {items.map(({ icon: Icon, label, href }) => {

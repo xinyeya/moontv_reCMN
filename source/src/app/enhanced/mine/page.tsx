@@ -62,7 +62,7 @@ const sections = [
   {
     href: '/',
     title: '返回原版',
-    description: '切换到原版 MoonTV',
+    description: '切换到猫影标准版',
     icon: ArrowLeft,
   },
 ];

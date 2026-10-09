@@ -16,6 +16,7 @@ export default function ReleaseAnnouncementDialog() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const hidden = [
+    '/tv',
     '/login',
     '/warning',
     '/admin',

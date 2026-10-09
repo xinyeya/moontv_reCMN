@@ -8,6 +8,7 @@ import 'sweetalert2/dist/sweetalert2.min.css';
 
 import { getConfig } from '@/lib/config';
 import RuntimeConfig from '@/lib/runtime';
+import { displaySiteName } from '@/lib/site-brand';
 
 import ReleaseAnnouncementDialog from '@/components/ReleaseAnnouncementDialog';
 
@@ -23,7 +24,7 @@ export const dynamic = 'force-dynamic';
 
 // 动态生成 metadata，支持配置更新后的标题变化
 export async function generateMetadata(): Promise<Metadata> {
-  let siteName = process.env.SITE_NAME || 'MoonTV';
+  let siteName = displaySiteName(process.env.SITE_NAME);
   if (
     process.env.NEXT_PUBLIC_STORAGE_TYPE !== 'd1' &&
     process.env.NEXT_PUBLIC_STORAGE_TYPE !== 'upstash'
@@ -34,7 +35,19 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     title: siteName,
-    description: '影视聚合',
+    description: `${siteName} · 发现想看的电影、剧集和短剧`,
+    openGraph: {
+      title: siteName,
+      siteName,
+      description: `${siteName} · 发现想看的电影、剧集和短剧`,
+      type: 'website',
+      locale: 'zh_CN',
+    },
+    twitter: {
+      card: 'summary',
+      title: siteName,
+      description: `${siteName} · 影视聚合`,
+    },
     manifest: '/manifest.json',
   };
 }
@@ -49,7 +62,7 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  let siteName = process.env.SITE_NAME || 'MoonTV';
+  let siteName = displaySiteName(process.env.SITE_NAME);
   let announcement =
     process.env.ANNOUNCEMENT ||
     '本网站仅提供影视信息搜索服务，所有内容均来自第三方网站。本站不存储任何视频资源，不对任何内容的准确性、合法性、完整性负责。';

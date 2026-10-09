@@ -11,7 +11,10 @@ const publicDir = path.join(projectRoot, 'public');
 const manifestPath = path.join(publicDir, 'manifest.json');
 
 // 从环境变量获取站点名称
-const siteName = process.env.SITE_NAME || '猫影';
+const configuredName = (process.env.SITE_NAME || '').trim();
+const siteName = !configuredName || /^(moon\s*tv|maoying)$/i.test(configuredName)
+  ? '猫影'
+  : configuredName;
 
 // manifest.json 模板
 const manifestTemplate = {

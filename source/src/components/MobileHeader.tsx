@@ -14,7 +14,14 @@ export default function MobileHeader({
 }) {
   const { siteName } = useSite();
   return (
-    <header className='md:hidden w-full border-b border-gray-200/50 bg-white/70 backdrop-blur-xl dark:border-gray-700/50 dark:bg-gray-900/70'>
+    <header
+      style={{
+        paddingTop: 'env(safe-area-inset-top, 0px)',
+        paddingLeft: 'env(safe-area-inset-left, 0px)',
+        paddingRight: 'env(safe-area-inset-right, 0px)',
+      }}
+      className='md:hidden w-full border-b border-gray-200/50 bg-white/70 backdrop-blur-xl dark:border-gray-700/50 dark:bg-gray-900/70'
+    >
       <div className='flex h-14 items-center gap-2 px-3'>
         {showBackButton && <BackButton />}
         <Link

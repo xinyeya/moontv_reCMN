@@ -220,6 +220,8 @@ function handleAuthFailure(
 
 // 判断是否需要跳过认证的路径
 function shouldSkipAuth(pathname: string): boolean {
+  // The installation guide is public so guests can download before logging in.
+  if (pathname === '/tv' || pathname === '/tv/') return true;
   if (
     pathname === '/mine' ||
     pathname === '/api/enhanced-access' ||
@@ -238,6 +240,7 @@ function shouldSkipAuth(pathname: string): boolean {
     '/manifest.json',
     '/icons/',
     '/logo.png',
+    '/maoying_logo.png',
     '/screenshot.png',
     '/app',
   ];
