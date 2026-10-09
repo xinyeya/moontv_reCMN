@@ -205,13 +205,13 @@ export default function TVDownload({ release }: { release: Release }) {
           <div className={styles.qrPaper}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src='/app/tv/download-qr.svg'
+              src='/app/tv/download-qr.png'
               width='208'
               height='208'
-              alt='打开云视听猫影 TV 下载页的二维码'
+              alt='直接下载云视听猫影 TV 安装包的二维码'
             />
           </div>
-          <strong>tv.xinyehome.top/tv</strong>
+          <strong>扫码直接下载 TV 安装包</strong>
           <p>
             将这个页面发给朋友，
             <br />

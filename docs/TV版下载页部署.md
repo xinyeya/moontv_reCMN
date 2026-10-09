@@ -22,7 +22,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\update-tv-down
 .\build-docker.ps1
 ```
 
-同步脚本只复制正式 APK，不会复制签名文件和密码。下载页读取 `release.json` 显示版本、大小和 SHA256。页面二维码指向固定的 `http://tv.xinyehome.top/tv`，若以后换域名或路径，应同步重新生成 `download-qr.svg`。
+同步脚本只复制正式 APK，不会复制签名文件和密码。下载页读取 `release.json` 显示版本、大小和 SHA256。页面二维码指向固定的 `http://tv.xinyehome.top/tv`，若以后换域名或路径，应同步重新生成 `download-qr.png`。
 
 ## 服务器更新
 
@@ -44,7 +44,7 @@ docker compose logs --tail=50 moontv
 ```bash
 curl -I http://tv.xinyehome.top/tv
 curl -I http://tv.xinyehome.top/app/tv/maoying-tv.apk
-curl -I http://tv.xinyehome.top/app/tv/download-qr.svg
+curl -I http://tv.xinyehome.top/app/tv/download-qr.png
 ```
 
 下载按钮应返回 APK，而不是登录页或 404。对下载的 APK 计算 SHA256，与页面及 `/app/tv/SHA256.txt` 一致。首次由测试签名切换到正式版需先卸载测试版。

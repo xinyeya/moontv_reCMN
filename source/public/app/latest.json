@@ -1,0 +1,13 @@
+{
+  "versionCode": 9,
+  "versionName": "1.2.4",
+  "apkUrl": "http://tv.xinyehome.top/app/maoying-v1.2.4.apk",
+  "title": "猫影 1.2.4 刘海屏与全屏播放修复",
+  "changelog": [
+    "适配刘海屏、状态栏及底部手势区域",
+    "在线与离线视频全屏强制横屏，不受手机方向锁定影响",
+    "退出全屏或返回时恢复竖屏，支持返回手势"
+  ],
+  "forceUpdate": false,
+  "sha256": "44d1613042ae90d72ccd0748a0efc55b88c829d7bee1813050aa51b0bb895b87"
+}
