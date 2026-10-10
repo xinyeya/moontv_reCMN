@@ -49,6 +49,10 @@ export async function generateMetadata(): Promise<Metadata> {
       description: `${siteName} · 影视聚合`,
     },
     manifest: '/manifest.json',
+    icons: {
+      icon: { url: '/favicon.png', type: 'image/png' },
+      shortcut: '/favicon.png',
+    },
   };
 }
 

@@ -138,7 +138,7 @@ export default function TVDownload({ release }: { release: Release }) {
       <header className={styles.header}>
         <Link href='/' className={styles.brand}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src='/maoying_logo.png' width='42' height='42' alt='' />
+          <img src='/logo.png' width='42' height='42' alt='' />
           <span>
             云视听猫影 <b>TV</b>
           </span>

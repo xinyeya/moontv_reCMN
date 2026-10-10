@@ -27,6 +27,7 @@ export interface AdminConfig {
     Users: {
       username: string;
       invitedBy?: string;
+      note?: string;
       role: 'user' | 'admin' | 'owner';
       banned?: boolean;
       group?: string;

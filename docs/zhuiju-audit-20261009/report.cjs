@@ -1,0 +1,17 @@
+const fs=require('fs');
+const path=require('path');
+const dir=__dirname;
+const read=n=>JSON.parse(fs.readFileSync(path.join(dir,n),'utf8'));
+const results=read('probe-results.json'), configs=read('configs-status.json'), sites=read('sites.json');
+const fresh=results.filter(x=>['api.apibdzy.com','hhzyapi.com'].includes(new URL(x.api).hostname)&&x.status==='compatible'&&x.playlist==='HLS清单可访问');
+const api_site={};for(const s of fresh)api_site[new URL(s.api).hostname==='hhzyapi.com'?'zhuiju_huohu':'zhuiju_baidu']={api:s.api,name:new URL(s.api).hostname==='hhzyapi.com'?'火狐资源':'百度资源'};
+fs.writeFileSync(path.join(dir,'moontv-candidates.json'),JSON.stringify({cache_time:7200,api_site},null,2)+'\n');
+const esc=s=>String(s||'').replace(/\|/g,' / ').replace(/\n/g,' ');
+let md=`# awesome-zhuiju-free 源提取与 MoonTV 兼容性报告\n\n检查日期：2026-10-09（本机网络）。来源：[laoma528/awesome-zhuiju-free](https://github.com/laoma528/awesome-zhuiju-free)，CC BY 4.0。\n\n## 结论\n\n找到 2 个现有配置中没有的独立候选：百度资源、火狐资源。搜索“庆余年”、按 ID 读取详情、抽取直连 m3u8 和读取 HLS 清单均通过。尚未在 MoonTV 浏览器中完整播放，也未证明所有剧集、视频分片或生产服务器可访问。导入前应做播放验证。\n\n本次只提取和检查，未修改 source/config.json、runtime.ts 或部署。当前本地配置有 28 个源。此前根目录报告因网络问题未完成，本报告接续完成其配置提取步骤；旧报告“没有一条可用源”的结论不适用于本次提取结果。\n\n## 提取范围与结果\n\n- 最新资源主清单：${read('resources.json').length} 条，其中 TVBox 配置栏目 15 条（包括收集网页）。\n- 请求主地址及一层多仓子地址：${configs.length} 个；成功解析 ${configs.filter(x=>x.status==='ok').length} 个 JSON 配置。每份多仓最多跟随 30 个子地址，未无限递归。\n- 提取 ${sites.length} 条站点记录（包含重复），其中 type=3 共 ${sites.filter(x=>Number(x.type)===3).length} 条，需要 Spider/JAR/JS 等运行时。未执行任何插件。\n- 规范化并去重得到 ${results.length} 个 HTTP 采集候选；仅删除查询参数 ac，保留其他参数的地址不自动转换。\n- ${results.filter(x=>x.status==='compatible').length} 个接口通过搜索、详情和直连 m3u8 格式检查；其中 ${results.filter(x=>x.status==='compatible'&&x.playlist==='HLS清单可访问').length} 个样本 HLS 清单可访问。\n- HTTP/HTTPS 别名、播放线路过滤路径和非凡备用域名不视为全新资源。\n\n## 建议新增\n\n| 名称 | 接口 | 结果 |\n| --- | --- | --- |\n`;
+for(const s of fresh)md+=`| ${api_site[new URL(s.api).hostname==='hhzyapi.com'?'zhuiju_huohu':'zhuiju_baidu'].name} | ${s.api} | 搜索 ${s.searchCount} 条，详情及 HLS 清单通过 |\n`;
+md+=`\n可导入片段：[moontv-candidates.json](./moontv-candidates.json)。结构为 MoonTV 的 api_site，可合并到现有配置或在后台新增。尚未自动启用。\n\n## 已有源与备用地址\n\n量子、极速、暴风、电影天堂等已存在。HTTP 量子/新浪是已有 HTTPS 接口的协议别名；iKun 的 /from/ikm3u8 是已有源的线路过滤接口。非凡的 ffzy.tv、ffzy1.tv、cj.ffzyapi.com 搜索和详情可读，但样本 m3u8 返回非 HLS 内容，本次不放进推荐导入清单。\n\n## 适配边界\n\n当前 source/src/lib/config.ts 用 ?ac=videolist&wd= 和 ?ac=videolist&ids= 请求 JSON；downstream.ts 读取 list、vod_id、vod_name、vod_pic、vod_play_url，并提取播放地址。因此关键是接口返回协议和直连地址，并非必须有固定的 api.php 路径。TVBox type=0 的 XML 接口不能直接作为 JSON 源；type=3 的爬虫、JAR、JS 或网盘接口需要独立适配/运行时（可评估 AniBridge），不能把配置 URL 直接填进 MoonTV。网站首页、播放器 App、磁力/网盘搜索服务也不能直接作为当前点播采集源。\n\n## 全部接口检测\n\n| 名称 | 接口 | 已有完全相同地址 | 结果 | 样本清单 |\n| --- | --- | --- | --- | --- |\n`;
+for(const s of results)md+=`| ${esc(s.name)} | ${s.api} | ${s.existing?'是':'否'} | ${s.status==='compatible'?'搜索/详情/m3u8 格式通过':esc(s.status)} | ${esc(s.playlist)} |\n`;
+md+='\n失败表示本次网络下未验证通过，不能直接判断永久失效。curl 最长 12 秒，未绕过验证、未使用登录凭据。原始结果与来源链见 probe-results.json、sites.json、configs-status.json；config-*.json 为成功解析的配置快照。\n\n## 配置抓取记录\n\n| 名称 | 地址 | 结果 |\n| --- | --- | --- |\n';
+for(const c of configs)md+=`| ${esc(c.name)} | ${c.url} | ${c.status==='ok'?`JSON，可提取 ${c.sites} 条站点`:esc(c.status)} |\n`;
+fs.writeFileSync(path.join(dir,'README.md'),md);
+console.log(JSON.stringify({newSources:api_site,apis:results.length,compatible:results.filter(x=>x.status==='compatible').length,hls:results.filter(x=>x.playlist==='HLS清单可访问').length},null,2));

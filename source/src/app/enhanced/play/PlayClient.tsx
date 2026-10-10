@@ -63,6 +63,7 @@ export default function PlayClient() {
     availableSources,
     sourceSearchLoading,
     sourceSearchError,
+    sourceProbesPending,
     precomputedVideoInfo,
     preferBestSource,
     handleSourceChange,
@@ -195,6 +196,7 @@ export default function PlayClient() {
                 availableSources={availableSources}
                 sourceSearchLoading={sourceSearchLoading}
                 sourceSearchError={sourceSearchError}
+                sourceProbesPending={sourceProbesPending}
                 precomputedVideoInfo={precomputedVideoInfo}
                 preferBestSource={preferBestSource}
                 setLoading={setLoading}

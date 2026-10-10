@@ -593,7 +593,7 @@ export async function savePlayRecord(
 ): Promise<void> {
   const key = generateStorageKey(source, id);
 
-  // 数据库存储模式：乐观更新策略（包括 redis 和 upstash）
+  // 数据库存储模式：服务器保存成功后更新缓存（包括 redis 和 upstash）
   if (STORAGE_TYPE !== 'localstorage') {
     // 立即更新缓存
     const cachedRecords = cacheManager.getCachedPlayRecords() || {};
@@ -674,7 +674,7 @@ export async function savePlayRecord(
 
 /**
  * 删除播放记录。
- * 数据库存储模式下使用乐观更新：先更新缓存，再异步同步到数据库。
+ * 数据库存储模式下等待服务器保存成功后更新缓存。
  */
 export async function deletePlayRecord(
   source: string,
@@ -682,7 +682,7 @@ export async function deletePlayRecord(
 ): Promise<void> {
   const key = generateStorageKey(source, id);
 
-  // 数据库存储模式：乐观更新策略（包括 redis 和 upstash）
+  // 数据库存储模式：服务器保存成功后更新缓存（包括 redis 和 upstash）
   if (STORAGE_TYPE !== 'localstorage') {
     // 立即更新缓存
     const cachedRecords = cacheManager.getCachedPlayRecords() || {};
@@ -799,13 +799,13 @@ export async function getSearchHistory(): Promise<string[]> {
 
 /**
  * 将关键字添加到搜索历史。
- * 数据库存储模式下使用乐观更新：先更新缓存，再异步同步到数据库。
+ * 数据库存储模式下等待服务器保存成功后更新缓存。
  */
 export async function addSearchHistory(keyword: string): Promise<void> {
   const trimmed = keyword.trim();
   if (!trimmed) return;
 
-  // 数据库存储模式：乐观更新策略（包括 redis 和 upstash）
+  // 数据库存储模式：服务器保存成功后更新缓存（包括 redis 和 upstash）
   if (STORAGE_TYPE !== 'localstorage') {
     // 立即更新缓存
     const cachedHistory = cacheManager.getCachedSearchHistory() || [];
@@ -862,10 +862,10 @@ export async function addSearchHistory(keyword: string): Promise<void> {
 
 /**
  * 清空搜索历史。
- * 数据库存储模式下使用乐观更新：先更新缓存，再异步同步到数据库。
+ * 数据库存储模式下等待服务器保存成功后更新缓存。
  */
 export async function clearSearchHistory(): Promise<void> {
-  // 数据库存储模式：乐观更新策略（包括 redis 和 upstash）
+  // 数据库存储模式：服务器保存成功后更新缓存（包括 redis 和 upstash）
   if (STORAGE_TYPE !== 'localstorage') {
     // 立即更新缓存
     cacheManager.cacheSearchHistory([]);
@@ -900,13 +900,13 @@ export async function clearSearchHistory(): Promise<void> {
 
 /**
  * 删除单条搜索历史。
- * 数据库存储模式下使用乐观更新：先更新缓存，再异步同步到数据库。
+ * 数据库存储模式下等待服务器保存成功后更新缓存。
  */
 export async function deleteSearchHistory(keyword: string): Promise<void> {
   const trimmed = keyword.trim();
   if (!trimmed) return;
 
-  // 数据库存储模式：乐观更新策略（包括 redis 和 upstash）
+  // 数据库存储模式：服务器保存成功后更新缓存（包括 redis 和 upstash）
   if (STORAGE_TYPE !== 'localstorage') {
     // 立即更新缓存
     const cachedHistory = cacheManager.getCachedSearchHistory() || [];
@@ -1113,15 +1113,6 @@ export async function saveFollowing(
   const key = generateStorageKey(source, id);
 
   if (STORAGE_TYPE !== 'localstorage') {
-    const cached = cacheManager.getCachedFollowings() || {};
-    cached[key] = following;
-    cacheManager.cacheFollowings(cached);
-    window.dispatchEvent(
-      new CustomEvent('followingsUpdated', {
-        detail: cached,
-      })
-    );
-
     try {
       await fetchWithAuth('/api/enhanced/followings', {
         method: 'POST',
@@ -1130,9 +1121,17 @@ export async function saveFollowing(
         },
         body: JSON.stringify({ key, following }),
       });
+      const cached = cacheManager.getCachedFollowings() || {};
+      cached[key] = following;
+      cacheManager.cacheFollowings(cached);
+      window.dispatchEvent(
+        new CustomEvent('followingsUpdated', {
+          detail: cached,
+        })
+      );
     } catch (err) {
       await handleDatabaseOperationFailure('followings', err);
-      console.warn('保存追更失败(已本地处理, 不弹全局提示)');
+      console.warn('保存追更失败(服务器未确认, 保持原状态)');
       throw err;
     }
     return;
@@ -1151,7 +1150,7 @@ export async function saveFollowing(
     );
   } catch (err) {
     console.error('保存追更失败:', err);
-    console.warn('保存追更失败(已本地处理, 不弹全局提示)');
+    console.warn('保存追更失败(服务器未确认, 保持原状态)');
     throw err;
   }
 }
@@ -1166,15 +1165,6 @@ export async function deleteFollowing(
   const key = generateStorageKey(source, id);
 
   if (STORAGE_TYPE !== 'localstorage') {
-    const cached = cacheManager.getCachedFollowings() || {};
-    delete cached[key];
-    cacheManager.cacheFollowings(cached);
-    window.dispatchEvent(
-      new CustomEvent('followingsUpdated', {
-        detail: cached,
-      })
-    );
-
     try {
       await fetchWithAuth(
         `/api/enhanced/followings?key=${encodeURIComponent(key)}`,
@@ -1182,9 +1172,17 @@ export async function deleteFollowing(
           method: 'DELETE',
         }
       );
+      const cached = cacheManager.getCachedFollowings() || {};
+      delete cached[key];
+      cacheManager.cacheFollowings(cached);
+      window.dispatchEvent(
+        new CustomEvent('followingsUpdated', {
+          detail: cached,
+        })
+      );
     } catch (err) {
       await handleDatabaseOperationFailure('followings', err);
-      console.warn('删除追更失败(已本地处理, 不弹全局提示)');
+      console.warn('删除追更失败(服务器未确认, 保持原状态)');
       throw err;
     }
     return;
@@ -1203,7 +1201,7 @@ export async function deleteFollowing(
     );
   } catch (err) {
     console.error('删除追更失败:', err);
-    console.warn('删除追更失败(已本地处理, 不弹全局提示)');
+    console.warn('删除追更失败(服务器未确认, 保持原状态)');
     throw err;
   }
 }
@@ -1453,7 +1451,7 @@ export async function refreshFollowingsStream(
 
 /**
  * 保存收藏。
- * 数据库存储模式下使用乐观更新：先更新缓存，再异步同步到数据库。
+ * 数据库存储模式下等待服务器保存成功后更新缓存。
  */
 export async function saveFavorite(
   source: string,
@@ -1462,21 +1460,8 @@ export async function saveFavorite(
 ): Promise<void> {
   const key = generateStorageKey(source, id);
 
-  // 数据库存储模式：乐观更新策略（包括 redis 和 upstash）
+  // 数据库存储模式：服务器保存成功后更新缓存（包括 redis 和 upstash）
   if (STORAGE_TYPE !== 'localstorage') {
-    // 立即更新缓存
-    const cachedFavorites = cacheManager.getCachedFavorites() || {};
-    cachedFavorites[key] = favorite;
-    cacheManager.cacheFavorites(cachedFavorites);
-
-    // 触发立即更新事件
-    window.dispatchEvent(
-      new CustomEvent('favoritesUpdated', {
-        detail: cachedFavorites,
-      })
-    );
-
-    // 异步同步到数据库
     try {
       await fetchWithAuth('/api/favorites', {
         method: 'POST',
@@ -1485,9 +1470,21 @@ export async function saveFavorite(
         },
         body: JSON.stringify({ key, favorite }),
       });
+      // 立即更新缓存
+      const cachedFavorites = cacheManager.getCachedFavorites() || {};
+      cachedFavorites[key] = favorite;
+      cacheManager.cacheFavorites(cachedFavorites);
+
+      // 触发立即更新事件
+      window.dispatchEvent(
+        new CustomEvent('favoritesUpdated', {
+          detail: cachedFavorites,
+        })
+      );
+
     } catch (err) {
       await handleDatabaseOperationFailure('favorites', err);
-      console.warn('保存收藏失败(已本地处理, 不弹全局提示)');
+      console.warn('保存收藏失败(服务器未确认, 保持原状态)');
       throw err;
     }
     return;
@@ -1510,14 +1507,14 @@ export async function saveFavorite(
     );
   } catch (err) {
     console.error('保存收藏失败:', err);
-    console.warn('保存收藏失败(已本地处理, 不弹全局提示)');
+    console.warn('保存收藏失败(服务器未确认, 保持原状态)');
     throw err;
   }
 }
 
 /**
  * 删除收藏。
- * 数据库存储模式下使用乐观更新：先更新缓存，再异步同步到数据库。
+ * 数据库存储模式下等待服务器保存成功后更新缓存。
  */
 export async function deleteFavorite(
   source: string,
@@ -1525,28 +1522,27 @@ export async function deleteFavorite(
 ): Promise<void> {
   const key = generateStorageKey(source, id);
 
-  // 数据库存储模式：乐观更新策略（包括 redis 和 upstash）
+  // 数据库存储模式：服务器保存成功后更新缓存（包括 redis 和 upstash）
   if (STORAGE_TYPE !== 'localstorage') {
-    // 立即更新缓存
-    const cachedFavorites = cacheManager.getCachedFavorites() || {};
-    delete cachedFavorites[key];
-    cacheManager.cacheFavorites(cachedFavorites);
-
-    // 触发立即更新事件
-    window.dispatchEvent(
-      new CustomEvent('favoritesUpdated', {
-        detail: cachedFavorites,
-      })
-    );
-
-    // 异步同步到数据库
     try {
       await fetchWithAuth(`/api/favorites?key=${encodeURIComponent(key)}`, {
         method: 'DELETE',
       });
+      // 立即更新缓存
+      const cachedFavorites = cacheManager.getCachedFavorites() || {};
+      delete cachedFavorites[key];
+      cacheManager.cacheFavorites(cachedFavorites);
+
+      // 触发立即更新事件
+      window.dispatchEvent(
+        new CustomEvent('favoritesUpdated', {
+          detail: cachedFavorites,
+        })
+      );
+
     } catch (err) {
       await handleDatabaseOperationFailure('favorites', err);
-      console.warn('删除收藏失败(已本地处理, 不弹全局提示)');
+      console.warn('删除收藏失败(服务器未确认, 保持原状态)');
       throw err;
     }
     return;
@@ -1569,7 +1565,7 @@ export async function deleteFavorite(
     );
   } catch (err) {
     console.error('删除收藏失败:', err);
-    console.warn('删除收藏失败(已本地处理, 不弹全局提示)');
+    console.warn('删除收藏失败(服务器未确认, 保持原状态)');
     throw err;
   }
 }
@@ -1630,10 +1626,10 @@ export async function isFavorited(
 
 /**
  * 清空全部播放记录
- * 数据库存储模式下使用乐观更新：先更新缓存，再异步同步到数据库。
+ * 数据库存储模式下等待服务器保存成功后更新缓存。
  */
 export async function clearAllPlayRecords(): Promise<void> {
-  // 数据库存储模式：乐观更新策略（包括 redis 和 upstash）
+  // 数据库存储模式：服务器保存成功后更新缓存（包括 redis 和 upstash）
   if (STORAGE_TYPE !== 'localstorage') {
     // 立即更新缓存
     cacheManager.cachePlayRecords({});
@@ -1671,10 +1667,10 @@ export async function clearAllPlayRecords(): Promise<void> {
 
 /**
  * 清空全部收藏
- * 数据库存储模式下使用乐观更新：先更新缓存，再异步同步到数据库。
+ * 数据库存储模式下等待服务器保存成功后更新缓存。
  */
 export async function clearAllFavorites(): Promise<void> {
-  // 数据库存储模式：乐观更新策略（包括 redis 和 upstash）
+  // 数据库存储模式：服务器保存成功后更新缓存（包括 redis 和 upstash）
   if (STORAGE_TYPE !== 'localstorage') {
     // 立即更新缓存
     cacheManager.cacheFavorites({});
@@ -1965,7 +1961,7 @@ export async function getSkipConfig(
 
 /**
  * 保存跳过片头片尾配置。
- * 数据库存储模式下使用乐观更新：先更新缓存，再异步同步到数据库。
+ * 数据库存储模式下等待服务器保存成功后更新缓存。
  */
 export async function saveSkipConfig(
   source: string,
@@ -1974,7 +1970,7 @@ export async function saveSkipConfig(
 ): Promise<void> {
   const key = generateStorageKey(source, id);
 
-  // 数据库存储模式：乐观更新策略（包括 redis 和 upstash）
+  // 数据库存储模式：服务器保存成功后更新缓存（包括 redis 和 upstash）
   if (STORAGE_TYPE !== 'localstorage') {
     // 立即更新缓存
     const cachedConfigs = cacheManager.getCachedSkipConfigs() || {};
@@ -2096,7 +2092,7 @@ export async function getAllSkipConfigs(): Promise<Record<string, SkipConfig>> {
 
 /**
  * 删除跳过片头片尾配置。
- * 数据库存储模式下使用乐观更新：先更新缓存，再异步同步到数据库。
+ * 数据库存储模式下等待服务器保存成功后更新缓存。
  */
 export async function deleteSkipConfig(
   source: string,
@@ -2104,7 +2100,7 @@ export async function deleteSkipConfig(
 ): Promise<void> {
   const key = generateStorageKey(source, id);
 
-  // 数据库存储模式：乐观更新策略（包括 redis 和 upstash）
+  // 数据库存储模式：服务器保存成功后更新缓存（包括 redis 和 upstash）
   if (STORAGE_TYPE !== 'localstorage') {
     // 立即更新缓存
     const cachedConfigs = cacheManager.getCachedSkipConfigs() || {};
@@ -2230,12 +2226,12 @@ export async function getTodayUpdated(): Promise<TodayUpdatedRecord | null> {
 
 /**
  * 保存“今日新更”记录。
- * 数据库存储模式下使用乐观更新：先更新缓存，再异步同步到数据库。
+ * 数据库存储模式下等待服务器保存成功后更新缓存。
  */
 export async function saveTodayUpdated(
   record: TodayUpdatedRecord
 ): Promise<void> {
-  // 数据库存储模式：乐观更新策略（包括 redis 和 upstash）
+  // 数据库存储模式：服务器保存成功后更新缓存（包括 redis 和 upstash）
   if (STORAGE_TYPE !== 'localstorage') {
     // 立即更新缓存
     cacheManager.cacheTodayUpdated(record);

@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 
 import { migrateLegacyLocalDataToCloud } from '@/lib/db.client';
+import { loginDestination } from '@/lib/login-destination';
 import { checkForUpdates, CURRENT_VERSION, UpdateStatus } from '@/lib/version';
 
 import SiteLogo from '@/components/SiteLogo';
@@ -129,7 +130,13 @@ function LoginPageClient() {
 
       if (res.ok) {
         await migrateLegacyLocalDataToCloud().catch(() => undefined);
-        const redirect = searchParams.get('redirect') || '/';
+        const requested = searchParams.get('redirect') || '/';
+        const access = await fetch('/api/enhanced-access', {
+          cache: 'no-store',
+        })
+          .then((r) => r.json())
+          .catch(() => ({ allowed: false }));
+        const redirect = loginDestination(requested, access.allowed === true);
         router.replace(redirect);
       } else if (res.status === 401) {
         setError('密码错误');
@@ -159,7 +166,13 @@ function LoginPageClient() {
 
       if (res.ok) {
         await migrateLegacyLocalDataToCloud().catch(() => undefined);
-        const redirect = searchParams.get('redirect') || '/';
+        const requested = searchParams.get('redirect') || '/';
+        const access = await fetch('/api/enhanced-access', {
+          cache: 'no-store',
+        })
+          .then((r) => r.json())
+          .catch(() => ({ allowed: false }));
+        const redirect = loginDestination(requested, access.allowed === true);
         router.replace(redirect);
       } else {
         const data = await res.json().catch(() => ({}));
@@ -174,12 +187,12 @@ function LoginPageClient() {
 
   return (
     <div className='relative min-h-screen flex items-center justify-center px-4 pb-24 pt-[calc(6rem+env(safe-area-inset-top))] md:py-0 md:overflow-hidden'>
-      <div className='absolute inset-x-4 top-[calc(1rem+env(safe-area-inset-top))] z-20 flex items-center justify-between md:top-4 md:justify-end'>
+      <div className='absolute inset-x-4 top-[calc(1rem+env(safe-area-inset-top))] z-20 flex items-center justify-between md:top-4 md:justify-between'>
         <button
           type='button'
           onClick={handleBack}
           aria-label='返回上一页'
-          className='inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-200/50 dark:text-gray-300 dark:hover:bg-gray-700/50 md:hidden'
+          className='inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-200/50 dark:text-gray-300 dark:hover:bg-gray-700/50'
         >
           <ArrowLeft className='h-5 w-5' aria-hidden='true' />
           返回

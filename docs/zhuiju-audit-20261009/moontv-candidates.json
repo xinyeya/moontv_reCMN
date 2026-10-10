@@ -1,0 +1,13 @@
+{
+  "cache_time": 7200,
+  "api_site": {
+    "zhuiju_baidu": {
+      "api": "https://api.apibdzy.com/api.php/provide/vod",
+      "name": "百度资源"
+    },
+    "zhuiju_huohu": {
+      "api": "https://hhzyapi.com/api.php/provide/vod",
+      "name": "火狐资源"
+    }
+  }
+}

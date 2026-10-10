@@ -11,6 +11,7 @@ export const runtime = 'nodejs';
 
 // 支持的操作类型
 const ACTIONS = [
+  'setNote',
   'add',
   'ban',
   'unban',
@@ -71,6 +72,7 @@ export async function POST(request: NextRequest) {
     if (
       action !== 'setAllowRegister' &&
       action !== 'setRequireLogin' &&
+      action !== 'setNote' &&
       action !== 'changePassword' &&
       action !== 'deleteUser' &&
       username === targetUsername
@@ -107,7 +109,8 @@ export async function POST(request: NextRequest) {
     if (
       targetEntry &&
       targetEntry.role === 'owner' &&
-      action !== 'changePassword'
+      action !== 'changePassword' &&
+      action !== 'setNote'
     ) {
       return NextResponse.json({ error: '无法操作站长' }, { status: 400 });
     }
@@ -134,6 +137,17 @@ export async function POST(request: NextRequest) {
       adminConfig.UserConfig.RequireLogin = requireLogin;
     } else {
       switch (action) {
+        case 'setNote': {
+          if (!targetEntry)
+            return NextResponse.json({ error: '用户不存在' }, { status: 404 });
+          if (typeof body.note !== 'string' || body.note.length > 200)
+            return NextResponse.json(
+              { error: '备注最多200字' },
+              { status: 400 }
+            );
+          targetEntry.note = body.note.trim();
+          break;
+        }
         case 'add': {
           if (
             targetUsername!.length < 2 ||

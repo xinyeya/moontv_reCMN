@@ -126,6 +126,20 @@ function parseXmlDanmaku(xmlText: string): DanmakuItem[] {
   return danmakuList;
 }
 
+/** Fetch separately so obsolete episode requests can be aborted before touching the plugin. */
+export async function fetchArtplayerDanmaku(url: string, signal: AbortSignal) {
+  const response = await fetch(url, { signal });
+  if (!response.ok) throw new Error(`弹幕请求失败: ${response.status}`);
+  const xml = await response.text();
+  if (signal.aborted) throw new DOMException('已取消弹幕加载', 'AbortError');
+  return parseXmlDanmaku(xml).map((item) => ({
+    text: item.text,
+    time: item.time,
+    mode: item.type === 4 ? 2 : item.type === 5 ? 1 : 0,
+    color: `#${item.color.toString(16).padStart(6, '0')}`,
+  }));
+}
+
 /**
  * 通过评论 ID 获取弹幕
  * @param commentId 评论 ID
@@ -278,19 +292,19 @@ export async function searchAnime(
 
 export async function matchAnime(fileName: string, signal?: AbortSignal) {
   if (!fileName) {
-    throw new Error("fileName 不能为空");
+    throw new Error('fileName 不能为空');
   }
 
   const baseUrl = getDanmakuApiBaseUrl();
 
   try {
     const response = await fetch(`${baseUrl}/api/v2/match`, {
-      method: "POST",
+      method: 'POST',
       headers: {
-        "Content-Type": "application/json"
+        'Content-Type': 'application/json',
       },
       body: JSON.stringify({ fileName }),
-      signal
+      signal,
     });
 
     if (!response.ok) {
@@ -303,7 +317,7 @@ export async function matchAnime(fileName: string, signal?: AbortSignal) {
     return json.matches || [];
   } catch (err) {
     // eslint-disable-next-line no-console
-    console.error("matchAnime 失败:", err);
+    console.error('matchAnime 失败:', err);
     throw err;
   }
 }
@@ -313,7 +327,8 @@ export async function matchAnime(fileName: string, signal?: AbortSignal) {
  * @param animeTitle 动漫标题（搜索关键字）
  */
 export async function searchEpisodes(
-  animeTitle: string
+  animeTitle: string,
+  signal?: AbortSignal
 ): Promise<AnimeOption[]> {
   if (!animeTitle) {
     throw new Error('搜索关键字不能为空');
@@ -325,7 +340,7 @@ export async function searchEpisodes(
   )}`;
 
   try {
-    const response = await fetch(url);
+    const response = await fetch(url, { signal });
 
     if (!response.ok) {
       throw new Error(`HTTP error! Status: ${response.status}`);

@@ -10,7 +10,10 @@ import React, {
 } from 'react';
 
 import { SearchResult } from '@/enhanced/lib/types';
-import { getVideoResolutionFromM3u8, processImageUrl } from '@/enhanced/lib/utils';
+import {
+  getVideoResolutionFromM3u8,
+  processImageUrl,
+} from '@/enhanced/lib/utils';
 
 // 定义视频信息类型
 interface VideoInfo {
@@ -41,14 +44,20 @@ interface EpisodeSelectorProps {
   sourceSearchLoading?: boolean;
   sourceSearchError?: string | null;
   /** 预计算的测速结果，避免重复测速 */
+  sourceProbesPending?: boolean;
   precomputedVideoInfo?: Map<string, VideoInfo>;
   /** 优选播放源相关 */
-  preferBestSource?: (sources: SearchResult[], isCancelled?: () => boolean) => Promise<SearchResult>;
+  preferBestSource?: (
+    sources: SearchResult[],
+    isCancelled?: () => boolean
+  ) => Promise<SearchResult>;
   setLoading: (loading: boolean) => void;
   /** 设置视频是否正在加载中的状态 */
   setIsVideoLoading: (loading: boolean) => void;
   /** 设置视频加载阶段的状态 */
-  setVideoLoadingStage: (stage: 'initing' | 'sourceChanging' | 'optimizing') => void;
+  setVideoLoadingStage: (
+    stage: 'initing' | 'sourceChanging' | 'optimizing'
+  ) => void;
 }
 
 /**
@@ -67,11 +76,12 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
   availableSources = [],
   sourceSearchLoading = false,
   sourceSearchError = null,
+  sourceProbesPending = false,
   precomputedVideoInfo,
   preferBestSource,
   setLoading,
   setIsVideoLoading,
-  setVideoLoadingStage
+  setVideoLoadingStage,
 }) => {
   const router = useRouter();
   const pageCount = Math.ceil(totalEpisodes / episodesPerPage);
@@ -207,6 +217,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
   useEffect(() => {
     const fetchVideoInfosInBatches = async () => {
       if (
+        sourceProbesPending ||
         !optimizationEnabled || // 若关闭测速则直接退出
         activeTab !== 'sources' ||
         availableSources.length === 0
@@ -231,7 +242,13 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
 
     fetchVideoInfosInBatches();
     // 依赖项保持与之前一致
-  }, [activeTab, availableSources, getVideoInfo, optimizationEnabled]);
+  }, [
+    activeTab,
+    availableSources,
+    getVideoInfo,
+    optimizationEnabled,
+    sourceProbesPending,
+  ]);
 
   // 升序分页标签
   const categoriesAsc = useMemo(() => {
@@ -354,57 +371,67 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
           `.trim()}
         >
           <span>换源</span>
-          {preferBestSource && availableSources && availableSources.length > 0 && (
-            <div
-              onClick={(e) => {
-                e.stopPropagation();
-                if (isOptimizing) return; // 防止重复点击
-                if (!availableSources || availableSources.length === 0) return;
-                // 重置取消标志
-                cancelOptimizationRef.current = false;
-                setIsOptimizing(true);
-                preferBestSource(availableSources, () => cancelOptimizationRef.current)
-                  .then((bestSource) => {
-                    // 如果已取消，则忽略结果
-                    if (cancelOptimizationRef.current) return;
-                    // 确保bestSource有效
-                    if (bestSource && (bestSource.source !== currentSource || bestSource.id !== currentId)) {
-                      // 切换到最佳播放源
-                      handleSourceClick(bestSource);
-                    }
-                  })
-                  .catch((_err: Error) => {
-                    // 静默处理错误，因为已经有UI提示
-                  })
-                  .finally(() => {
-                    if (!cancelOptimizationRef.current) {
-                      setIsOptimizing(false);
-                      if (setLoading) setLoading(false);
-                    }
-                    // 重置取消标志
-                    cancelOptimizationRef.current = false;
-                  });
-              }}
-              className={`ml-2 bg-blue-500 text-white text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center shadow-md transition-all duration-300 ease-out ${
-                isOptimizing
-                  ? 'opacity-50 cursor-not-allowed'
-                  : 'hover:bg-blue-600 hover:scale-110 cursor-pointer'
-              }`}
-              title={isOptimizing ? '优选进行中...' : '优选播放源'}
-            >
-              <svg
-                className="w-3.5 h-3.5"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+          {preferBestSource &&
+            availableSources &&
+            availableSources.length > 0 && (
+              <div
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (isOptimizing) return; // 防止重复点击
+                  if (!availableSources || availableSources.length === 0)
+                    return;
+                  // 重置取消标志
+                  cancelOptimizationRef.current = false;
+                  setIsOptimizing(true);
+                  preferBestSource(
+                    availableSources,
+                    () => cancelOptimizationRef.current
+                  )
+                    .then((bestSource) => {
+                      // 如果已取消，则忽略结果
+                      if (cancelOptimizationRef.current) return;
+                      // 确保bestSource有效
+                      if (
+                        bestSource &&
+                        (bestSource.source !== currentSource ||
+                          bestSource.id !== currentId)
+                      ) {
+                        // 切换到最佳播放源
+                        handleSourceClick(bestSource);
+                      }
+                    })
+                    .catch((_err: Error) => {
+                      // 静默处理错误，因为已经有UI提示
+                    })
+                    .finally(() => {
+                      if (!cancelOptimizationRef.current) {
+                        setIsOptimizing(false);
+                        if (setLoading) setLoading(false);
+                      }
+                      // 重置取消标志
+                      cancelOptimizationRef.current = false;
+                    });
+                }}
+                className={`ml-2 bg-blue-500 text-white text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center shadow-md transition-all duration-300 ease-out ${
+                  isOptimizing
+                    ? 'opacity-50 cursor-not-allowed'
+                    : 'hover:bg-blue-600 hover:scale-110 cursor-pointer'
+                }`}
+                title={isOptimizing ? '优选进行中...' : '优选播放源'}
               >
-                <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
-              </svg>
-            </div>
-          )}
+                <svg
+                  className='w-3.5 h-3.5'
+                  viewBox='0 0 24 24'
+                  fill='none'
+                  stroke='currentColor'
+                  strokeWidth='2'
+                  strokeLinecap='round'
+                  strokeLinejoin='round'
+                >
+                  <path d='M13 2L3 14h9l-1 8 10-12h-9l1-8z' />
+                </svg>
+              </div>
+            )}
         </div>
       </div>
 
@@ -413,7 +440,10 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
         <>
           {/* 分类标签 */}
           <div className='flex items-center gap-4 mb-4 border-b border-gray-300 dark:border-gray-700 -mx-6 px-6 flex-shrink-0'>
-            <div className='flex-1 overflow-x-auto scrollbar-hide' ref={categoryContainerRef}>
+            <div
+              className='flex-1 overflow-x-auto scrollbar-hide'
+              ref={categoryContainerRef}
+            >
               <div className='flex gap-2 min-w-max'>
                 {categories.map((label, idx) => {
                   const isActive = idx === displayPage;

@@ -1,3 +1,4 @@
+jest.mock('../anime-source', () => ({ animeSites: [] }));
 import type { AdminConfig } from '../admin.types';
 import { configSelfCheck, getAvailableApiSites, getConfig, refineConfig } from '../config';
 jest.mock('@/lib/config', () => ({ API_CONFIG:{}, getConfig:jest.fn() }));

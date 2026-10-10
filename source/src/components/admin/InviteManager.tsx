@@ -4,6 +4,7 @@ import { Copy, Plus, Power, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 
 import { InviteCode } from '@/lib/admin.types';
+import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
 
 function formatTime(value?: number) {
   return value ? new Date(value).toLocaleString('zh-CN') : '—';
@@ -11,6 +12,11 @@ function formatTime(value?: number) {
 
 export function InviteManager() {
   const [invites, setInvites] = useState<InviteCode[]>([]);
+  const [showAll, setShowAll] = useState(false);
+  const username = getAuthInfoFromBrowserCookie()?.username;
+  const visibleInvites = invites.filter(
+    (invite) => showAll || invite.createdBy === username
+  );
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
 
@@ -77,6 +83,14 @@ export function InviteManager() {
         </button>
       </div>
 
+      <label className='flex items-center gap-2 text-sm'>
+        <input
+          type='checkbox'
+          checked={showAll}
+          onChange={(e) => setShowAll(e.target.checked)}
+        />
+        查看所有邀请码（关闭时只看自己）
+      </label>
       {message && (
         <div className='rounded-lg bg-gray-100 px-3 py-2 text-xs text-gray-700 dark:bg-gray-800 dark:text-gray-300'>
           {message}
@@ -88,6 +102,7 @@ export function InviteManager() {
           <thead className='bg-gray-50 dark:bg-gray-900'>
             <tr>
               <th className='px-4 py-3 text-left'>邀请码</th>
+              <th className='px-4 py-3 text-left'>创建者</th>
               <th className='px-4 py-3 text-left'>状态</th>
               <th className='px-4 py-3 text-left'>使用次数</th>
               <th className='px-4 py-3 text-left'>创建/最后使用</th>
@@ -97,22 +112,23 @@ export function InviteManager() {
           <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
             {loading ? (
               <tr>
-                <td colSpan={5} className='px-4 py-6 text-center text-gray-500'>
+                <td colSpan={6} className='px-4 py-6 text-center text-gray-500'>
                   加载中...
                 </td>
               </tr>
-            ) : invites.length === 0 ? (
+            ) : visibleInvites.length === 0 ? (
               <tr>
-                <td colSpan={5} className='px-4 py-6 text-center text-gray-500'>
+                <td colSpan={6} className='px-4 py-6 text-center text-gray-500'>
                   暂无邀请码，请先生成一个。
                 </td>
               </tr>
             ) : (
-              invites.map((invite) => (
+              visibleInvites.map((invite) => (
                 <tr key={invite.code}>
                   <td className='px-4 py-3 font-mono font-semibold'>
                     {invite.code}
                   </td>
+                  <td className='px-4 py-3'>{invite.createdBy || '未记录'}</td>
                   <td className='px-4 py-3'>
                     {invite.enabled ? '启用' : '停用'}
                   </td>

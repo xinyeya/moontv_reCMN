@@ -11,7 +11,7 @@ export default function SiteLogo({
 }) {
   return (
     <Image
-      src='/maoying_logo.png'
+      src='/logo.png'
       alt={alt}
       width={size}
       height={size}

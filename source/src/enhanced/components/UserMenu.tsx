@@ -16,10 +16,11 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { logoutCurrentSession } from '@/lib/logout.client';
+
 import SiteLogo from '@/components/SiteLogo';
 
 import { getAuthInfoFromBrowserCookie } from '@/enhanced/lib/auth';
-import { logoutCurrentSession } from '@/lib/logout.client';
 import {
   checkForUpdates,
   CURRENT_VERSION,
@@ -63,7 +64,7 @@ export const UserMenu = ({
   const [isDoubanImageProxyDropdownOpen, setIsDoubanImageProxyDropdownOpen] =
     useState(false);
 
-  const [autoDanmakuEnabled, setAutoDanmakuEnabled] = useState(false);
+  const [autoDanmakuEnabled, setAutoDanmakuEnabled] = useState(true);
   // 自动弹幕尝试次数设置，-1为无限尝试
   const [danmakuRetryCount, setDanmakuRetryCount] = useState<number>(() => {
     if (typeof window !== 'undefined') {
@@ -75,7 +76,7 @@ export const UserMenu = ({
     }
     return 3; // 默认重试3次
   });
-  const [enablePreferBestSource, setEnablePreferBestSource] = useState(false);
+  const [enablePreferBestSource, setEnablePreferBestSource] = useState(true);
   const [preferredDanmakuPlatform, setPreferredDanmakuPlatform] =
     useState('bilibili1');
   const [isDanmakuPlatformDropdownOpen, setIsDanmakuPlatformDropdownOpen] =
@@ -424,6 +425,13 @@ export const UserMenu = ({
   };
 
   const handlePreferBestSourceToggle = (value: boolean) => {
+    if (
+      !value &&
+      !window.confirm(
+        '关闭后会等待所有源测速完成再选择播放源，源较多时等待可能明显变长。仍要关闭吗？'
+      )
+    )
+      return;
     setEnablePreferBestSource(value);
     localStorage.setItem('enablePreferBestSource', JSON.stringify(value));
   };
@@ -525,8 +533,8 @@ export const UserMenu = ({
     setDoubanImageProxyType(defaultDoubanImageProxyType);
     setDoubanImageProxyUrl(defaultDoubanImageProxyUrl);
 
-    setEnablePreferBestSource(false);
-    setAutoDanmakuEnabled(false);
+    setEnablePreferBestSource(true);
+    setAutoDanmakuEnabled(true);
     setPreferredDanmakuPlatform('bilibili1');
     setDanmakuRetryCount(3); // 新增：重置弹幕自动尝试次数为3
 
@@ -540,8 +548,8 @@ export const UserMenu = ({
       localStorage.setItem('doubanImageProxyType', defaultDoubanImageProxyType);
       localStorage.setItem('doubanImageProxyUrl', defaultDoubanImageProxyUrl);
 
-      localStorage.setItem('enablePreferBestSource', JSON.stringify(false));
-      localStorage.setItem('autoDanmakuEnabled', JSON.stringify(false));
+      localStorage.setItem('enablePreferBestSource', JSON.stringify(true));
+      localStorage.setItem('autoDanmakuEnabled', JSON.stringify(true));
       localStorage.setItem('preferredDanmakuPlatform', 'bilibili1');
       localStorage.setItem('danmakuRetryCount', '3'); // 新增：重置本地弹幕自动尝试次数为3
     }
@@ -1014,10 +1022,10 @@ export const UserMenu = ({
           <div className='flex items-center justify-between'>
             <div>
               <h4 className='text-sm font-medium text-gray-700 dark:text-gray-300'>
-                优选播放源
+                优先选择最快源
               </h4>
               <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
-                开启后，加载视频时执行优选，关闭则跳过
+                开启后首个测速成功的源立即播放，其余后台测速；关闭则等待全部测速
               </p>
             </div>
             <label className='flex items-center cursor-pointer'>

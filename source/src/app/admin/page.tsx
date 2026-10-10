@@ -586,6 +586,45 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
                       >
                         <td className='px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-gray-100'>
                           {user.username}
+                          <button
+                            type='button'
+                            className='block mt-1 max-w-[10rem] truncate text-xs font-normal text-blue-600'
+                            title={user.note || '添加备注'}
+                            onClick={async () => {
+                              const result = await Swal.fire({
+                                title: '用户备注',
+                                input: 'text',
+                                inputValue: user.note || '',
+                                inputAttributes: { maxlength: '200' },
+                                showCancelButton: true,
+                                confirmButtonText: '保存',
+                                cancelButtonText: '取消',
+                              });
+                              if (!result.isConfirmed) return;
+                              const response = await fetch('/api/admin/user', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                  action: 'setNote',
+                                  targetUsername: user.username,
+                                  note: result.value || '',
+                                }),
+                              });
+                              if (!response.ok) {
+                                const data = await response.json();
+                                await Swal.fire(
+                                  '保存失败',
+                                  data.error || '请重试',
+                                  'error'
+                                );
+                                return;
+                              }
+                              await refreshConfig();
+                            }}
+                          >
+                            {user.note || '添加备注'}
+                          </button>
+
                           <div className='mt-1 text-xs font-normal text-gray-500'>
                             邀请人：{user.invitedBy || '未记录'}
                           </div>
@@ -651,56 +690,69 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
                               修改密码
                             </button>
                           )}
-                          {canOperate && (
-                            <>
-                              {/* 其他操作按钮 */}
-                              {user.role === 'user' && (
-                                <button
-                                  onClick={() => handleSetAdmin(user.username)}
-                                  className='inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800 hover:bg-purple-200 dark:bg-purple-900/40 dark:hover:bg-purple-900/60 dark:text-purple-200 transition-colors'
-                                >
-                                  设为管理
-                                </button>
+                          <details className='inline-block relative text-left'>
+                            <summary className='cursor-pointer rounded-full bg-gray-100 dark:bg-gray-700 px-3 py-2 text-xs'>
+                              更多操作
+                            </summary>
+                            <div className='flex flex-wrap gap-2 mt-2 p-2 rounded-lg border border-gray-200 dark:border-gray-700'>
+                              {canOperate && (
+                                <>
+                                  {/* 其他操作按钮 */}
+                                  {user.role === 'user' && (
+                                    <button
+                                      onClick={() =>
+                                        handleSetAdmin(user.username)
+                                      }
+                                      className='inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800 hover:bg-purple-200 dark:bg-purple-900/40 dark:hover:bg-purple-900/60 dark:text-purple-200 transition-colors'
+                                    >
+                                      设为管理
+                                    </button>
+                                  )}
+                                  {user.role === 'admin' && (
+                                    <button
+                                      onClick={() =>
+                                        handleRemoveAdmin(user.username)
+                                      }
+                                      className='inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 hover:bg-gray-200 dark:bg-gray-700/40 dark:hover:bg-gray-700/60 dark:text-gray-200 transition-colors'
+                                    >
+                                      取消管理
+                                    </button>
+                                  )}
+                                  {user.role !== 'owner' &&
+                                    (!user.banned ? (
+                                      <button
+                                        onClick={() =>
+                                          handleBanUser(user.username)
+                                        }
+                                        className='inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium bg-red-100 text-red-800 hover:bg-red-200 dark:bg-red-900/40 dark:hover:bg-red-900/60 dark:text-red-300 transition-colors'
+                                      >
+                                        封禁
+                                      </button>
+                                    ) : (
+                                      <button
+                                        onClick={() =>
+                                          handleUnbanUser(user.username)
+                                        }
+                                        className='inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium bg-green-100 text-green-800 hover:bg-green-200 dark:bg-green-900/40 dark:hover:bg-green-900/60 dark:text-green-300 transition-colors'
+                                      >
+                                        解封
+                                      </button>
+                                    ))}
+                                </>
                               )}
-                              {user.role === 'admin' && (
+                              {/* 删除用户按钮 - 放在最后，使用更明显的红色样式 */}
+                              {canDeleteUser && (
                                 <button
                                   onClick={() =>
-                                    handleRemoveAdmin(user.username)
+                                    handleDeleteUser(user.username)
                                   }
-                                  className='inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 hover:bg-gray-200 dark:bg-gray-700/40 dark:hover:bg-gray-700/60 dark:text-gray-200 transition-colors'
+                                  className='inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium bg-red-600 text-white hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-700 transition-colors'
                                 >
-                                  取消管理
+                                  删除用户
                                 </button>
                               )}
-                              {user.role !== 'owner' &&
-                                (!user.banned ? (
-                                  <button
-                                    onClick={() => handleBanUser(user.username)}
-                                    className='inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium bg-red-100 text-red-800 hover:bg-red-200 dark:bg-red-900/40 dark:hover:bg-red-900/60 dark:text-red-300 transition-colors'
-                                  >
-                                    封禁
-                                  </button>
-                                ) : (
-                                  <button
-                                    onClick={() =>
-                                      handleUnbanUser(user.username)
-                                    }
-                                    className='inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium bg-green-100 text-green-800 hover:bg-green-200 dark:bg-green-900/40 dark:hover:bg-green-900/60 dark:text-green-300 transition-colors'
-                                  >
-                                    解封
-                                  </button>
-                                ))}
-                            </>
-                          )}
-                          {/* 删除用户按钮 - 放在最后，使用更明显的红色样式 */}
-                          {canDeleteUser && (
-                            <button
-                              onClick={() => handleDeleteUser(user.username)}
-                              className='inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium bg-red-600 text-white hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-700 transition-colors'
-                            >
-                              删除用户
-                            </button>
-                          )}
+                            </div>
+                          </details>
                         </td>
                       </tr>
                     );

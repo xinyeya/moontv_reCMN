@@ -17,6 +17,10 @@
     "gen:runtime": "node scripts/convert-config.js",
     "gen:manifest": "node scripts/generate-manifest.js",
     "gen:version": "node scripts/generate-version.js",
+    "merge:zhuiju": "node scripts/merge-zhuiju-sources.js",
+    "merge:zhuiju:dry": "node scripts/merge-zhuiju-sources.js --dry-run",
+    "convert:tvbox": "node scripts/tvbox-to-moontv.js",
+    "convert:tvbox:dry": "node scripts/tvbox-to-moontv.js --dry-run",
     "postbuild": "echo 'Build completed - sitemap generation disabled'",
     "prepare": "husky install"
   },

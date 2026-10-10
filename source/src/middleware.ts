@@ -236,6 +236,7 @@ function shouldSkipAuth(pathname: string): boolean {
   const skipPaths = [
     '/_next',
     '/favicon.ico',
+    '/favicon.png',
     '/robots.txt',
     '/manifest.json',
     '/icons/',

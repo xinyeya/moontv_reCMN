@@ -1,9 +1,21 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { ExternalLink, Heart, Link, PlayCircleIcon, Trash2 } from 'lucide-react';
+import {
+  ExternalLink,
+  Heart,
+  Link,
+  PlayCircleIcon,
+  Trash2,
+} from 'lucide-react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import FollowingIcon from '@/enhanced/components/FollowingIcon';
 import { ImagePlaceholder } from '@/enhanced/components/ImagePlaceholder';
@@ -67,6 +79,7 @@ export default function VideoCard({
 }: VideoCardProps) {
   const router = useRouter();
   const { startLoading } = useNavigationLoading();
+  const mutationPending = useRef(false);
   const [favorited, setFavorited] = useState(false);
   const [following, setFollowing] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -119,9 +132,12 @@ export default function VideoCard({
   const actualEpisodes = aggregateData?.mostFrequentEpisodes ?? episodes;
   const actualYear = aggregateData?.first.year ?? year;
   const actualQuery = query || '';
-  const sanitizedYear = actualYear && actualYear !== 'unknown' ? actualYear : '';
+  const sanitizedYear =
+    actualYear && actualYear !== 'unknown' ? actualYear : '';
   const sanitizedQuery =
-    actualQuery && actualQuery.trim() && actualQuery.trim() !== actualTitle.trim()
+    actualQuery &&
+    actualQuery.trim() &&
+    actualQuery.trim() !== actualTitle.trim()
       ? actualQuery.trim()
       : '';
   const actualSearchType = isAggregate
@@ -140,10 +156,13 @@ export default function VideoCard({
 
       // 延迟订阅收藏更新
       const storageKey = generateStorageKey(actualSource, actualId);
-      subscribeToDataUpdates('favoritesUpdated', (newFavorites: Record<string, any>) => {
-        const isNowFavorited = !!newFavorites[storageKey];
-        setFavorited(isNowFavorited);
-      });
+      subscribeToDataUpdates(
+        'favoritesUpdated',
+        (newFavorites: Record<string, any>) => {
+          const isNowFavorited = !!newFavorites[storageKey];
+          setFavorited(isNowFavorited);
+        }
+      );
     } catch (err) {
       // eslint-disable-next-line no-console
       console.error('检查收藏状态失败', err);
@@ -155,6 +174,8 @@ export default function VideoCard({
       e?.preventDefault();
       e?.stopPropagation();
       if (from === 'douban' || !actualSource || !actualId) return;
+      if (mutationPending.current) return;
+      mutationPending.current = true;
       try {
         if (favorited) {
           await deleteFavorite(actualSource, actualId);
@@ -162,7 +183,11 @@ export default function VideoCard({
         } else {
           await saveFavorite(actualSource, actualId, {
             title: actualTitle,
-            source_name: source_name || '',
+            source_name:
+              source_name ||
+              (isBangumi || actualSource === 'anime-yinhua'
+                ? '樱花动漫'
+                : actualSource),
             year: sanitizedYear,
             cover: actualPoster,
             total_episodes: actualEpisodes ?? 1,
@@ -174,6 +199,9 @@ export default function VideoCard({
       } catch (err) {
         // eslint-disable-next-line no-console
         console.error('切换收藏状态失败', err);
+        window.alert('收藏保存失败，请重试');
+      } finally {
+        mutationPending.current = false;
       }
     },
     [
@@ -187,6 +215,7 @@ export default function VideoCard({
       actualEpisodes,
       sanitizedQuery,
       favorited,
+      isBangumi,
     ]
   );
 
@@ -198,9 +227,12 @@ export default function VideoCard({
       setFollowingChecked(true);
 
       const storageKey = generateStorageKey(actualSource, actualId);
-      subscribeToDataUpdates('followingsUpdated', (newFollowings: Record<string, any>) => {
-        setFollowing(!!newFollowings[storageKey]);
-      });
+      subscribeToDataUpdates(
+        'followingsUpdated',
+        (newFollowings: Record<string, any>) => {
+          setFollowing(!!newFollowings[storageKey]);
+        }
+      );
     } catch (err) {
       console.error('检查追更状态失败', err);
     }
@@ -211,6 +243,8 @@ export default function VideoCard({
       e?.preventDefault();
       e?.stopPropagation();
       if (from === 'douban' || !actualSource || !actualId) return;
+      if (mutationPending.current) return;
+      mutationPending.current = true;
       try {
         if (following) {
           await deleteFollowing(actualSource, actualId);
@@ -218,7 +252,11 @@ export default function VideoCard({
         } else {
           await saveFollowing(actualSource, actualId, {
             title: actualTitle,
-            source_name: source_name || '',
+            source_name:
+              source_name ||
+              (isBangumi || actualSource === 'anime-yinhua'
+                ? '樱花动漫'
+                : actualSource),
             year: sanitizedYear,
             cover: actualPoster,
             total_episodes: actualEpisodes ?? 1,
@@ -232,6 +270,9 @@ export default function VideoCard({
         }
       } catch (err) {
         console.error('切换追更状态失败', err);
+        window.alert('追更保存失败，请重试');
+      } finally {
+        mutationPending.current = false;
       }
     },
     [
@@ -245,6 +286,7 @@ export default function VideoCard({
       actualEpisodes,
       sanitizedQuery,
       following,
+      isBangumi,
     ]
   );
 
@@ -354,11 +396,22 @@ export default function VideoCard({
     return configs[from] || configs.search;
   }, [from, isAggregate, actualDoubanId, rate]);
 
+  useEffect(() => {
+    if (isActionOpen) {
+      void checkFavoriteStatus();
+      void checkFollowingStatus();
+    }
+  }, [isActionOpen, checkFavoriteStatus, checkFollowingStatus]);
+
   // 渲染
   return (
     <div
-      className="group relative w-full rounded-lg bg-transparent cursor-pointer transition-all duration-300 ease-in-out hover:scale-[1.05] hover:z-[500] [container-type:inline-size]"
-      style={{ userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
+      className='group relative w-full rounded-lg bg-transparent cursor-pointer transition-all duration-300 ease-in-out hover:scale-[1.05] hover:z-[500] [container-type:inline-size]'
+      style={{
+        userSelect: 'none',
+        WebkitUserSelect: 'none',
+        WebkitTouchCallout: 'none',
+      }}
       onContextMenu={(e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -387,7 +440,7 @@ export default function VideoCard({
         }
       }}
       onMouseEnter={() => {
-          // 收藏夹里的卡片在该分支下默认已收藏，但仍需保持与首页/历史一致的追更状态检查
+        // 收藏夹里的卡片在该分支下默认已收藏，但仍需保持与首页/历史一致的追更状态检查
         if (from === 'favorite' && !favorited) {
           setFavorited(true);
           setFavoriteChecked(true);
@@ -424,22 +477,24 @@ export default function VideoCard({
 
         <div className='absolute inset-0 bg-gradient-to-t from-black/80 via-black-20 to-transparent opacity-0 transition-opacity duration-300 ease-in-out group-hover:opacity-100' />
 
-      {/* 播放按钮 */}
-      {config.showPlayButton && (
-            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
-              <PlayCircleIcon
-                size={50}
-                strokeWidth={0.8}
-                className="text-white fill-transparent hover:fill-green-500 hover:scale-[1.1] transition"
-                onClick={(e) => {
-                  e.stopPropagation(); // 阻止冒泡
-                  handleClick();       // 只在点击按钮时触发播放
-                }}
-              />
-            </div>
-          )}
+        {/* 播放按钮 */}
+        {config.showPlayButton && (
+          <div className='absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition'>
+            <PlayCircleIcon
+              size={50}
+              strokeWidth={0.8}
+              className='text-white fill-transparent hover:fill-green-500 hover:scale-[1.1] transition'
+              onClick={(e) => {
+                e.stopPropagation(); // 阻止冒泡
+                handleClick(); // 只在点击按钮时触发播放
+              }}
+            />
+          </div>
+        )}
 
-        {(config.showHeart || config.showFollowButton || config.showCheckCircle) && (
+        {(config.showHeart ||
+          config.showFollowButton ||
+          config.showCheckCircle) && (
           <div className='absolute bottom-3 inset-x-3 flex items-center justify-end opacity-0 translate-y-2 transition-all duration-300 ease-in-out group-hover:opacity-100 group-hover:translate-y-0 [gap:clamp(0px,4cqi,0.75rem)]'>
             {config.showCheckCircle && onDelete && (
               <Trash2
@@ -470,11 +525,7 @@ export default function VideoCard({
                 <FollowingIcon
                   filled={following}
                   size={20}
-                  className={
-                    following
-                      ? 'text-amber-400'
-                      : 'text-white'
-                  }
+                  className={following ? 'text-amber-400' : 'text-white'}
                 />
               </button>
             )}
@@ -483,39 +534,33 @@ export default function VideoCard({
 
         {/* ⭐ 评分显示（左上角小圆圈，可跳转豆瓣或 Bangumi） */}
         {config.showRating && rate && actualDoubanId && (
-          <div
-            className="absolute top-2 left-2 bg-pink-500 text-white text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full shadow-md cursor-pointer hover:bg-pink-600 transition"
-          >
+          <div className='absolute top-2 left-2 bg-pink-500 text-white text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full shadow-md cursor-pointer hover:bg-pink-600 transition'>
             {rate}
           </div>
         )}
 
-
         {/* 📅 年份显示（左上角） */}
-        {from === 'search' && actualYear && actualYear.toLowerCase() !== 'unknown' && (
-        <div
-          className="absolute top-2 left-2 bg-black/60 text-white text-[10px] sm:text-xs font-medium px-2 py-0.5 rounded-full shadow-md"
-        >
-          {actualYear}
-        </div>
-        )}
+        {from === 'search' &&
+          actualYear &&
+          actualYear.toLowerCase() !== 'unknown' && (
+            <div className='absolute top-2 left-2 bg-black/60 text-white text-[10px] sm:text-xs font-medium px-2 py-0.5 rounded-full shadow-md'>
+              {actualYear}
+            </div>
+          )}
 
         {/* 🔗 豆瓣/Bangumi跳转链接（左下角） */}
-        {config.showDoubanLink && actualDoubanId && (
+        {config.showDoubanLink && !isBangumi && actualDoubanId && (
           <div
             onClick={(e) => {
               e.stopPropagation(); // 阻止触发卡片点击
-              
-              if (isBangumi) {
-                // 动漫 → Bangumi
-                window.open(`https://www.yinhuadm.cc/v/${actualDoubanId}.html`, "_blank");
-              } else {
-                // 默认 → 豆瓣
-                window.open(`https://movie.douban.com/subject/${actualDoubanId}`, "_blank");
-              }
+
+              window.open(
+                `https://movie.douban.com/subject/${actualDoubanId}`,
+                '_blank'
+              );
             }}
-            className="absolute bottom-2 left-2 bg-green-500 text-white text-xs font-bold w-8 h-8 rounded-full flex items-center justify-center shadow-md hover:bg-green-600 hover:scale-[1.1] transition-all duration-300 ease-out opacity-0 group-hover:opacity-100 cursor-pointer"
-            title={isBangumi ? "跳转到樱花动漫" : "跳转到豆瓣"}
+            className='absolute bottom-2 left-2 bg-green-500 text-white text-xs font-bold w-8 h-8 rounded-full flex items-center justify-center shadow-md hover:bg-green-600 hover:scale-[1.1] transition-all duration-300 ease-out opacity-0 group-hover:opacity-100 cursor-pointer'
+            title='跳转到豆瓣'
           >
             <svg
               width='16'
@@ -536,52 +581,57 @@ export default function VideoCard({
         {/* 集数 */}
         {actualEpisodes && actualEpisodes > 1 && (
           <div className='absolute top-2 right-2 bg-green-500 text-white text-xs font-semibold px-2 py-1 rounded-md shadow-md transition-all duration-300 ease-out group-hover:scale-110'>
-            {currentEpisode ? `${currentEpisode}/${actualEpisodes}` : actualEpisodes}
+            {currentEpisode
+              ? `${currentEpisode}/${actualEpisodes}`
+              : actualEpisodes}
           </div>
         )}
 
-{/* 播放源徽章 */}
-{isAggregate && items && items.length > 0 && (
-  <div className="absolute bottom-2 right-2 flex flex-col items-end">
-    <div className="relative group/sources">
-      {/* 小圆圈按钮：默认显示 */}
-      <div
-        className="bg-gray-700 text-white text-xs sm:text-xs w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center shadow-md hover:bg-gray-600 hover:scale-[1.1] transition-all duration-300 ease-out cursor-pointer"
-        onClick={(e) => {
-          e.stopPropagation();
-          setShowSources((prev) => !prev); // 点击切换列表显示
-        }}
-      >
-        {items.length}
-      </div>
+        {/* 播放源徽章 */}
+        {isAggregate && items && items.length > 0 && (
+          <div className='absolute bottom-2 right-2 flex flex-col items-end'>
+            <div className='relative group/sources'>
+              {/* 小圆圈按钮：默认显示 */}
+              <div
+                className='bg-gray-700 text-white text-xs sm:text-xs w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center shadow-md hover:bg-gray-600 hover:scale-[1.1] transition-all duration-300 ease-out cursor-pointer'
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowSources((prev) => !prev); // 点击切换列表显示
+                }}
+              >
+                {items.length}
+              </div>
 
-{/* 播放源列表弹窗 */}
-{showSources && (
-  <div className="absolute bottom-full mb-2 right-0 sm:right-0 z-50">
-    <div className="bg-gray-800/90 backdrop-blur-sm text-white text-xs sm:text-xs rounded-lg shadow-xl border border-white/10 p-1 sm:p-1.5 min-w-[70px] sm:min-w-[90px] max-w-[120px] sm:max-w-[160px] max-h-20 sm:max-h-40 overflow-auto">
-      <div className="space-y-0.5 sm:space-y-1">
-        {items.map((item, idx) => (
-          <div key={idx} className="flex items-center gap-1 sm:gap-1.5">
-            <div className="w-0.5 h-0.5 sm:w-1 sm:h-1 bg-blue-400 rounded-full flex-shrink-0"></div>
-            <span className="truncate text-[10px] sm:text-xs leading-tight" title={item.source_name}>
-              {item.source_name}
-            </span>
+              {/* 播放源列表弹窗 */}
+              {showSources && (
+                <div className='absolute bottom-full mb-2 right-0 sm:right-0 z-50'>
+                  <div className='bg-gray-800/90 backdrop-blur-sm text-white text-xs sm:text-xs rounded-lg shadow-xl border border-white/10 p-1 sm:p-1.5 min-w-[70px] sm:min-w-[90px] max-w-[120px] sm:max-w-[160px] max-h-20 sm:max-h-40 overflow-auto'>
+                    <div className='space-y-0.5 sm:space-y-1'>
+                      {items.map((item, idx) => (
+                        <div
+                          key={idx}
+                          className='flex items-center gap-1 sm:gap-1.5'
+                        >
+                          <div className='w-0.5 h-0.5 sm:w-1 sm:h-1 bg-blue-400 rounded-full flex-shrink-0'></div>
+                          <span
+                            className='truncate text-[10px] sm:text-xs leading-tight'
+                            title={item.source_name}
+                          >
+                            {item.source_name}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* 小箭头 */}
+                    <div className='absolute top-full right-2 sm:right-3 w-0 h-0 border-l-[4px] border-r-[4px] border-t-[4px] sm:border-l-[6px] sm:border-r-[6px] sm:border-t-[6px] border-transparent border-t-gray-800/90'></div>
+                  </div>
+                </div>
+              )}
+              {/* 播放源列表弹窗 */}
+            </div>
           </div>
-        ))}
-      </div>
-
-      {/* 小箭头 */}
-      <div className="absolute top-full right-2 sm:right-3 w-0 h-0 border-l-[4px] border-r-[4px] border-t-[4px] sm:border-l-[6px] sm:border-r-[6px] sm:border-t-[6px] border-transparent border-t-gray-800/90"></div>
-    </div>
-  </div>
-)}
-{/* 播放源列表弹窗 */}
-
-    </div>
-  </div>
-)}
-
-
+        )}
       </div>
 
       {config.showProgress && !hideProgress && progress !== undefined && (
@@ -620,10 +670,14 @@ export default function VideoCard({
         poster={processImageUrl(actualPoster)}
         sourceName={source_name}
         isAggregate={isAggregate}
-        sources={isAggregate && items ? items.map(i => i.source_name || '').filter(Boolean) : []}
+        sources={
+          isAggregate && items
+            ? items.map((i) => i.source_name || '').filter(Boolean)
+            : []
+        }
         currentEpisode={currentEpisode}
         totalEpisodes={actualEpisodes || undefined}
-        origin="vod"
+        origin='vod'
         actions={[
           {
             id: 'play',
@@ -640,9 +694,11 @@ export default function VideoCard({
             onClick: () => {
               if (from === 'douban') {
                 window.open(
-                  `/enhanced/play?title=${encodeURIComponent(actualTitle.trim())}${
-                    actualYear ? `&year=${actualYear}` : ''
-                  }${actualSearchType ? `&stype=${actualSearchType}` : ''}`,
+                  `/enhanced/play?title=${encodeURIComponent(
+                    actualTitle.trim()
+                  )}${actualYear ? `&year=${actualYear}` : ''}${
+                    actualSearchType ? `&stype=${actualSearchType}` : ''
+                  }`,
                   '_blank'
                 );
               } else if (actualSource && actualId) {
@@ -659,44 +715,77 @@ export default function VideoCard({
                   )}${actualYear ? `&year=${actualYear}` : ''}${
                     isAggregate ? '&prefer=true' : ''
                   }${
-                    actualQuery ? `&stitle=${encodeURIComponent(actualQuery.trim())}` : ''
-                  }${actualSearchType ? `&stype=${actualSearchType}` : ''}${newTabStartEp}`,
+                    actualQuery
+                      ? `&stitle=${encodeURIComponent(actualQuery.trim())}`
+                      : ''
+                  }${
+                    actualSearchType ? `&stype=${actualSearchType}` : ''
+                  }${newTabStartEp}`,
                   '_blank'
                 );
               }
             },
           },
-          ...(from !== 'douban' && !(from === 'search' && isAggregate) && actualSource && actualId
+          ...(from !== 'douban' &&
+          !(from === 'search' && isAggregate) &&
+          actualSource &&
+          actualId
             ? [
                 favorited
                   ? {
                       id: 'unfavorite',
                       label: '取消收藏',
-                      icon: <Heart size={18} className="fill-red-600 stroke-red-600" />,
+                      icon: (
+                        <Heart
+                          size={18}
+                          className='fill-red-600 stroke-red-600'
+                        />
+                      ),
                       color: 'danger' as const,
-                      onClick: (e?: React.MouseEvent) => handleToggleFavorite(e as React.MouseEvent),
+                      onClick: (e?: React.MouseEvent) =>
+                        handleToggleFavorite(e as React.MouseEvent),
                     }
                   : {
                       id: 'favorite',
                       label: '加入收藏',
-                      icon: <Heart size={18} className="fill-transparent stroke-gray-600" />,
+                      icon: (
+                        <Heart
+                          size={18}
+                          className='fill-transparent stroke-gray-600'
+                        />
+                      ),
                       color: 'primary' as const,
-                      onClick: (e?: React.MouseEvent) => handleToggleFavorite(e as React.MouseEvent),
+                      onClick: (e?: React.MouseEvent) =>
+                        handleToggleFavorite(e as React.MouseEvent),
                     },
                 following
                   ? {
                       id: 'unfollow',
                       label: '取消追更',
-                      icon: <FollowingIcon variant='remove' size={18} className='text-amber-500' />,
+                      icon: (
+                        <FollowingIcon
+                          variant='remove'
+                          size={18}
+                          className='text-amber-500'
+                        />
+                      ),
                       color: 'warning' as const,
-                      onClick: (e?: React.MouseEvent) => handleToggleFollowing(e as React.MouseEvent),
+                      onClick: (e?: React.MouseEvent) =>
+                        handleToggleFollowing(e as React.MouseEvent),
                     }
                   : {
                       id: 'follow',
                       label: '加入追更',
-                      icon: <FollowingIcon variant='add' size={18} className='text-amber-500' />,
+                      icon: (
+                        <FollowingIcon
+                          variant='add'
+                          size={18}
+                          className='text-amber-500'
+                        />
+                      ),
                       color: 'primary' as const,
-                      onClick: (e?: React.MouseEvent) => handleToggleFollowing(e as React.MouseEvent),
+                      onClick: (e?: React.MouseEvent) =>
+                        handleToggleFollowing(e as React.MouseEvent),
                     },
               ]
             : []),
@@ -707,22 +796,22 @@ export default function VideoCard({
                   label: '删除播放记录',
                   icon: <Trash2 size={18} />,
                   color: 'danger' as const,
-                  onClick: (e?: React.MouseEvent) => handleDeleteRecord(e as React.MouseEvent),
+                  onClick: (e?: React.MouseEvent) =>
+                    handleDeleteRecord(e as React.MouseEvent),
                 },
               ]
             : []),
-          ...(actualDoubanId
+          ...(actualDoubanId && !isBangumi
             ? [
                 {
                   id: 'open-link',
-                  label: isBangumi ? '打开樱花动漫页面' : '打开豆瓣页面',
+                  label: '打开豆瓣页面',
                   icon: <Link size={18} />,
                   onClick: () => {
-                    if (isBangumi) {
-                      window.open(`https://www.yinhuadm.cc/v/${actualDoubanId}.html`, '_blank');
-                    } else {
-                      window.open(`https://movie.douban.com/subject/${actualDoubanId}`, '_blank');
-                    }
+                    window.open(
+                      `https://movie.douban.com/subject/${actualDoubanId}`,
+                      '_blank'
+                    );
                   },
                 },
               ]
