@@ -90,6 +90,9 @@ function isAccountProtectedPath(pathname: string): boolean {
     '/api/danmaku',
     '/api/enhanced',
     '/enhanced',
+    // 观影室依赖登录态换取 Socket.IO 握手票据，未登录进去也无法使用，
+    // 因此在允许游客浏览（RequireLogin=false）时也强制登录。
+    '/watch-room',
   ].some((path) => pathname.startsWith(path));
 }
 

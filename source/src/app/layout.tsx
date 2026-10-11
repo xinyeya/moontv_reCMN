@@ -7,10 +7,14 @@ import './globals.css';
 import 'sweetalert2/dist/sweetalert2.min.css';
 
 import { getConfig } from '@/lib/config';
+import { ONLINE_STATS_ENABLED } from '@/lib/online-settings';
 import RuntimeConfig from '@/lib/runtime';
 import { displaySiteName } from '@/lib/site-brand';
 
+import OnlinePresence from '@/components/OnlinePresence';
 import ReleaseAnnouncementDialog from '@/components/ReleaseAnnouncementDialog';
+import ChatFloatingWindow from '@/components/watch-room/ChatFloatingWindow';
+import { WatchRoomProvider } from '@/components/WatchRoomProvider';
 
 import { GlobalErrorIndicator } from '../components/GlobalErrorIndicator';
 import { SiteProvider } from '../components/SiteProvider';
@@ -112,6 +116,11 @@ export default async function RootLayout({
     DOUBAN_PROXY: doubanProxy,
     DISABLE_YELLOW_FILTER: disableYellowFilter,
     CUSTOM_CATEGORIES: customCategories,
+    MEDIA_PROXY_ENABLED: process.env.MEDIA_PROXY_ENABLED === 'true',
+    // 观影室语音策略：webrtc-fallback（默认，优先 P2P，失败回退服务器中转）
+    // 或 server-only（只走服务器中转）。读取方见 src/hooks/useVoiceChat.ts。
+    VOICE_CHAT_STRATEGY:
+      process.env.WATCH_ROOM_VOICE_RELAY === 'false' ? 'p2p-only' : 'webrtc-fallback',
   };
 
   return (
@@ -141,7 +150,12 @@ export default async function RootLayout({
         >
           <SiteProvider siteName={siteName} announcement={announcement}>
             <UserDataBootstrap />
-            {children}
+            {/* 观影室需要全局状态与聊天悬浮窗，因此挂在根布局上 */}
+            <WatchRoomProvider>
+              {ONLINE_STATS_ENABLED && <OnlinePresence />}
+              {children}
+              <ChatFloatingWindow />
+            </WatchRoomProvider>
             <ReleaseAnnouncementDialog />
             <GlobalErrorIndicator />
           </SiteProvider>

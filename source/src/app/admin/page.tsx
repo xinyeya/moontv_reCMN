@@ -36,10 +36,12 @@ import Swal from 'sweetalert2';
 
 import { AdminConfig, AdminConfigResult } from '@/lib/admin.types';
 import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
+import { ONLINE_STATS_ENABLED } from '@/lib/online-settings';
 
 import AnnouncementPublisher from '@/components/admin/AnnouncementPublisher';
 import EnhancedAccessSettings from '@/components/admin/EnhancedAccessSettings';
 import { InviteManager } from '@/components/admin/InviteManager';
+import OnlineUsers from '@/components/admin/OnlineUsers';
 import { UserDataModal } from '@/components/admin/UserDataModal';
 import { UserInvitesModal } from '@/components/admin/UserInvitesModal';
 import PageLayout from '@/components/PageLayout';
@@ -325,6 +327,7 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
   return (
     <div className='space-y-6'>
       {/* 用户统计 */}
+      {ONLINE_STATS_ENABLED && role === 'owner' && <OnlineUsers />}
       <div>
         <h4 className='text-sm font-medium text-gray-700 dark:text-gray-300 mb-3'>
           用户统计

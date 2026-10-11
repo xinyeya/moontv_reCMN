@@ -9,6 +9,14 @@ services:
         NEXT_PUBLIC_REQUIRE_LOGIN: 'false'
     container_name: moontv
     restart: unless-stopped
+    mem_limit: 768m
+    cpus: 1.5
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
     ports:
       - "3200:3000"
     environment:

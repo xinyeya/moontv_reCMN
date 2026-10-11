@@ -10,6 +10,10 @@ import {
   startCineCast,
   subscribeCineCastEvents,
 } from '@/lib/cast.client';
+import {
+  getRoomRemotePlaybackRate,
+  isRemoteRoomRateActive,
+} from '@/hooks/usePlaySync';
 
 import {
   setSettingSwitch,
@@ -1088,6 +1092,7 @@ export function usePlayEngine() {
       );
       // 从 localStorage 读取是否启用优选播放源（避免状态延迟）
       const enablePreferBestSourceFromStorage = (() => {
+        if (searchParams.get('room')) return false;
         if (typeof window === 'undefined') return false;
         const saved = localStorage.getItem('enablePreferBestSource');
         if (saved === null) return true;
@@ -1147,7 +1152,7 @@ export function usePlayEngine() {
       if (!alive()) return;
 
       // 流式搜索结束：如果目标源没找到，就 fallback
-      if (!detailData && allResults.length > 0) {
+      if (!detailData && allResults.length > 0 && !searchParams.get('room')) {
         detailData = allResults[0];
       }
 
@@ -1159,7 +1164,7 @@ export function usePlayEngine() {
         return;
       }
 
-      if (!enablePreferBestSourceFromStorage && allResults.length > 1) {
+      if (!enablePreferBestSourceFromStorage && allResults.length > 1 && !searchParams.get('room')) {
         setLoadingStage('preferring');
         setLoadingMessage('🚀 正在优选播放源...');
         try {
@@ -1362,7 +1367,7 @@ export function usePlayEngine() {
         if (requestedIndex >= 0) {
           // 仅当本地记录与指定集数一致时才恢复播放进度，否则从该集开头播放
           const targetTime =
-            record && record.index - 1 === requestedIndex
+            !searchParams.get('room') && record && record.index - 1 === requestedIndex
               ? record.play_time
               : 0;
           if (requestedIndex !== currentEpisodeIndex) {
@@ -2675,6 +2680,8 @@ export function usePlayEngine() {
         lastVolumeRef.current = artPlayerRef.current.volume;
       });
       artPlayerRef.current.on('video:ratechange', () => {
+        // 猫影适配：观影室同步来的倍速不写入个人偏好，退出房间后仍使用自己的倍速
+        if (isRemoteRoomRateActive()) return;
         lastPlaybackRateRef.current = artPlayerRef.current.playbackRate;
       });
 
@@ -2702,13 +2709,14 @@ export function usePlayEngine() {
           ) {
             artPlayerRef.current.volume = lastVolumeRef.current;
           }
+          // 猫影适配：房员优先恢复房主同步的倍速，其他人恢复记忆倍速
+          const targetRate =
+            getRoomRemotePlaybackRate() ?? lastPlaybackRateRef.current;
           if (
-            Math.abs(
-              artPlayerRef.current.playbackRate - lastPlaybackRateRef.current
-            ) > 0.01 &&
+            Math.abs(artPlayerRef.current.playbackRate - targetRate) > 0.01 &&
             isWebkit
           ) {
-            artPlayerRef.current.playbackRate = lastPlaybackRateRef.current;
+            artPlayerRef.current.playbackRate = targetRate;
           }
           artPlayerRef.current.notice.show = '';
         }, 0);
@@ -2748,6 +2756,7 @@ export function usePlayEngine() {
         }
 
         // —— 跳过片头片尾 ——
+        if (artRef.current?.dataset.watchGuest === 'true') return;
         if (!skipConfigRef.current.enable) return;
 
         const currentTime = artPlayerRef.current.currentTime || 0;
@@ -2799,6 +2808,7 @@ export function usePlayEngine() {
       // 监听视频播放结束事件：释放 Wake Lock 并自动播放下一集
       artPlayerRef.current.on('video:ended', () => {
         releaseWakeLock();
+        if (artRef.current?.dataset.watchGuest === 'true') return;
         const d = detailRef.current;
         const idx = currentEpisodeIndexRef.current;
         if (d && d.episodes && idx < d.episodes.length - 1) {
@@ -2955,6 +2965,8 @@ export function usePlayEngine() {
     handleCineCast,
     // 播放器
     artRef,
+    // 猫影适配：暴露播放器实例引用，供 usePlaySync 挂载观影室同步监听
+    artPlayerRef,
     isVideoLoading,
     videoLoadingStage,
     setLoading,

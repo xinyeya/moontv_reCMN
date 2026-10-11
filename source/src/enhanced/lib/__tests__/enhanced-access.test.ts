@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 
 import type { AdminConfig } from '@/lib/admin.types';
 import { getAuthInfoFromCookie } from '@/lib/auth';
-import { canAccessEnhanced } from '@/lib/enhanced-policy';
+import { canAccessEnhanced, canCreateWatchRoom } from '@/lib/enhanced-policy';
 
 const config = {
   SiteConfig: {},
@@ -14,6 +14,15 @@ const config = {
     ],
   },
 } as AdminConfig;
+
+test('only owner and explicit VIP may create rooms, even when enhanced mode is open to everyone', () => {
+  const selected = { ...config, SiteConfig: { ...config.SiteConfig, EnhancedAccess: { everyone: true, usernames: ['reader', 'blocked', 'deleted'] } } };
+  expect(canCreateWatchRoom(selected, 'owner', 'owner')).toBe(true);
+  expect(canCreateWatchRoom(selected, 'reader', 'owner')).toBe(true);
+  for (const user of ['manager', 'blocked', 'deleted', undefined]) expect(canCreateWatchRoom(selected, user, 'owner')).toBe(false);
+  selected.SiteConfig.EnhancedAccess.usernames = [];
+  expect(canCreateWatchRoom(selected, 'reader', 'owner')).toBe(false);
+});
 
 test('defaults to owner only, including denying administrators and guests', () => {
   expect(canAccessEnhanced(config, 'owner', 'owner')).toBe(true);

@@ -4,6 +4,11 @@
 const http = require('http');
 const path = require('path');
 
+const {
+  attachShutdown,
+  createWatchServer,
+} = require('./watch-server.cjs');
+
 // 调用 generate-manifest.js 生成 manifest.json
 function generateManifest() {
   console.log('Generating manifest.json for Docker deployment...');
@@ -23,8 +28,37 @@ function generateManifest() {
 
 generateManifest();
 
-// 直接在当前进程中启动 standalone Server（`server.js`）
-require('./server.js');
+// ---------------------------------------------------------------------------
+// 猫影适配：这里原先直接 `require('./server.js')`（Next standalone 自带入口），
+// 它自己创建 HTTP 服务器并监听，外部拿不到 server 实例，因此无法挂载观影室的
+// Socket.IO 长连接。现在改用 watch-server.cjs 在同一个端口上同时提供
+// Next 页面与 Socket.IO，这样 nginx 只需保留现有的同源反向代理配置。
+// ---------------------------------------------------------------------------
+const hostname = process.env.HOSTNAME || '0.0.0.0';
+const port = parseInt(process.env.PORT || '3000', 10);
+
+createWatchServer({ dev: false, hostname, port })
+  .then(({ server, io, watchRoomServer }) => {
+    server
+      .once('error', (error) => {
+        console.error(error);
+        process.exit(1);
+      })
+      .listen(port, hostname, () => {
+        console.log(`> Ready on http://${hostname}:${port}`);
+        if (io) {
+          console.log(
+            `> Socket.IO ready on ws://${hostname}:${port}/socket.io`
+          );
+        }
+      });
+
+    attachShutdown(server, io, watchRoomServer);
+  })
+  .catch((error) => {
+    console.error(error);
+    process.exit(1);
+  });
 
 // 每 1 秒轮询一次，直到请求成功
 const TARGET_URL = `http://${process.env.HOSTNAME || 'localhost'}:${
@@ -65,7 +99,6 @@ function executeCronJob() {
 
   const req = http.get(cronUrl, (res) => {
     let data = '';
-
     res.on('data', (chunk) => {
       data += chunk;
     });

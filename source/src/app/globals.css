@@ -160,6 +160,18 @@ div[data-media-provider] video {
   background-color: #000 !important; /* 其余区域填充为黑色 */
 }
 
+/* 无控制权的观影室房员只观看；同步 API 不受此输入/UI 限制。 */
+[data-watch-guest='true'] .art-controls,
+[data-watch-guest='true'] .art-mask,
+[data-watch-guest='true'] .art-settings,
+[data-watch-guest='true'] .art-contextmenus,
+[data-watch-guest='true'] .art-layer-lock,
+[data-watch-guest='true'] .art-layer-auto-playback,
+[data-watch-guest='true'] .art-mini-progress-bar {
+  display: none !important;
+  pointer-events: none !important;
+}
+
 /* 隐藏移动端竖屏时的 pip 按钮 */
 @media (max-width: 768px) {
   .art-control-pip {

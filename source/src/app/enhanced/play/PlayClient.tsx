@@ -7,6 +7,9 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import { isCineCastAvailable, startCineDownload } from '@/lib/cast.client';
+import { usePlaySync } from '@/hooks/usePlaySync';
+
+import WatchRoomPlayEntry from '@/components/watch-room/WatchRoomPlayEntry';
 
 import AddDownloadModal from '@/enhanced/components/AddDownloadModal';
 import { BackButton } from '@/enhanced/components/BackButton';
@@ -54,6 +57,7 @@ export default function PlayClient() {
     handleCineCast,
     // 播放器
     artRef,
+    artPlayerRef,
     isVideoLoading,
     videoLoadingStage,
     setLoading,
@@ -82,6 +86,19 @@ export default function PlayClient() {
     handleToggleFavorite,
     handleToggleFollowing,
   } = usePlayEngine();
+
+  // 观影室同步：增强版播放页（/enhanced/play）
+  usePlaySync({
+    artPlayerRef,
+    videoId: currentId,
+    videoName: videoTitle,
+    videoYear,
+    searchTitle,
+    currentEpisode: currentEpisodeIndex + 1,
+    currentSource,
+    videoUrl,
+    page: '/enhanced/play',
+  });
 
   if (loading) {
     return (
@@ -141,6 +158,7 @@ export default function PlayClient() {
         </div>
 
         {/* 播放器和选集 */}
+        <WatchRoomPlayEntry artRef={artRef} />
         <div>
           <div className='grid lg:h-[500px] xl:h-[650px] 2xl:h-[750px] grid-cols-1 md:grid-cols-4 md:gap-0'>
             {/* 播放器 */}

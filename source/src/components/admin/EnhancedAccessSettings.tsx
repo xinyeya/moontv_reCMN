@@ -50,6 +50,7 @@ export default function EnhancedAccessSettings() {
       <h2 className='mb-2 text-lg font-semibold'>增强模式权限（仅站长管理）</h2>
       <p className='mb-4 text-sm text-gray-500'>
         默认仅站长可见。可以授权指定用户，或向全部已登录用户开放；取消全员开放后仍保留指定用户授权。
+        指定授权用户同时拥有 VIP 观影室创建权限；全员开放增强模式不会开放创建权限，普通用户仍可加入房间。
       </p>
       <label className='flex items-center gap-2'>
         <input

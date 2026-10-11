@@ -11,6 +11,7 @@ import {
   Star,
   Tv,
   UserRound,
+  Users,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -24,6 +25,7 @@ import {
 } from 'react';
 
 import SiteLogo from '@/components/SiteLogo';
+import { useWatchRoomContextSafe } from '@/components/WatchRoomProvider';
 
 import { useSite } from './SiteProvider';
 
@@ -68,6 +70,9 @@ const Sidebar = ({ onToggle, activePath = '/' }: SidebarProps) => {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  // 观影室未启用（或服务不可用）时不显示入口。
+  const watchRoom = useWatchRoomContextSafe();
+  const watchRoomEnabled = Boolean(watchRoom?.isEnabled);
   // 若同一次 SPA 会话中已经读取过折叠状态，则直接复用，避免闪烁
   const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
     if (
@@ -255,6 +260,19 @@ const Sidebar = ({ onToggle, activePath = '/' }: SidebarProps) => {
                 <UserRound className='h-4 w-4 shrink-0' />
                 {!isCollapsed && <span>我的</span>}
               </Link>
+              {watchRoomEnabled && (
+                <Link
+                  href='/watch-room'
+                  onClick={() => setActive('/watch-room')}
+                  aria-current={
+                    active.startsWith('/watch-room') ? 'page' : undefined
+                  }
+                  className='group mt-1 flex items-center gap-3 rounded-lg px-2 py-2 pl-4 min-h-[40px] text-gray-700 hover:bg-gray-100/30 hover:text-green-600 aria-[current=page]:bg-green-500/20 aria-[current=page]:text-green-700 dark:text-gray-300 dark:hover:text-green-400 dark:aria-[current=page]:text-green-400'
+                >
+                  <Users className='h-4 w-4 shrink-0' />
+                  {!isCollapsed && <span>观影室</span>}
+                </Link>
+              )}
             </nav>
 
             {/* 菜单项 */}

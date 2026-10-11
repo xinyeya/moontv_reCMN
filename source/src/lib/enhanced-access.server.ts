@@ -4,7 +4,7 @@ import { NextRequest } from 'next/server';
 import { getAuthInfoFromCookie } from './auth';
 import { getConfig } from './config';
 import { getStorage } from './db';
-import { canAccessEnhanced } from './enhanced-policy';
+import { canAccessEnhanced, canCreateWatchRoom } from './enhanced-policy';
 
 export async function getEnhancedConfig() {
   const base = await getConfig();
@@ -24,6 +24,7 @@ export async function getEnhancedSession(request: NextRequest) {
       authenticated,
       owner: authenticated,
       allowed: authenticated,
+      canCreateRoom: authenticated,
       username: undefined,
     };
   }
@@ -51,6 +52,7 @@ export async function getEnhancedSession(request: NextRequest) {
   return {
     authenticated,
     owner: authenticated && auth?.username === process.env.USERNAME,
+    canCreateRoom: authenticated && canCreateWatchRoom(config, auth?.username, process.env.USERNAME),
     allowed:
       authenticated &&
       canAccessEnhanced(config, auth?.username, process.env.USERNAME),

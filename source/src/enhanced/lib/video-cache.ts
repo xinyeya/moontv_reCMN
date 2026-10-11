@@ -66,7 +66,7 @@ export const DEFAULT_CACHE_SETTINGS: CacheSettings = {
   horizonSeconds: UNLIMITED_HORIZON_SECONDS,
   maxBytesPerEpisode: 800 * 1024 * 1024,
   maxTotalBytes: 3 * 1024 * 1024 * 1024,
-  useProxy: true,
+  useProxy: false,
 };
 
 function clampNumber(value: unknown, min: number, max: number): number | undefined {
@@ -83,7 +83,9 @@ export function loadCacheSettings(): CacheSettings {
   try {
     const raw = window.localStorage.getItem(CACHE_SETTINGS_KEY);
     if (!raw) return DEFAULT_CACHE_SETTINGS;
-    return normalizeCacheSettings(JSON.parse(raw));
+    const settings = normalizeCacheSettings(JSON.parse(raw));
+    if (!(window as unknown as { RUNTIME_CONFIG?: { MEDIA_PROXY_ENABLED?: boolean } }).RUNTIME_CONFIG?.MEDIA_PROXY_ENABLED) settings.useProxy = false;
+    return settings;
   } catch {
     return DEFAULT_CACHE_SETTINGS;
   }

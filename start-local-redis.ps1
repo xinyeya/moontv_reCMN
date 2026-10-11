@@ -36,6 +36,10 @@ $env:NEXT_PUBLIC_STORAGE_TYPE = 'redis'
 $env:REDIS_URL = 'redis://127.0.0.1:6379'
 $env:NEXT_PUBLIC_ENABLE_REGISTER = 'true'
 $env:NEXT_PUBLIC_REQUIRE_LOGIN = 'false'
+# 观影室需要 Socket.IO 长连接，必须走自定义服务器（dev-server.cjs），
+# 普通的 next dev 不会启动 Socket.IO。
+$env:HOSTNAME = '127.0.0.1'
+$env:PORT = '3200'
 
 Set-Location -LiteralPath $sourceRoot
 if (-not (Test-Path -LiteralPath 'node_modules\next\dist\bin\next')) {
@@ -50,4 +54,4 @@ if ($LASTEXITCODE -ne 0) { throw '站点清单生成失败。' }
 
 Write-Host '猫影本地预览：http://127.0.0.1:3200' -ForegroundColor Green
 Write-Host '按 Ctrl+C 停止网页服务。'
-corepack pnpm exec next dev -H 127.0.0.1 -p 3200
+node dev-server.cjs

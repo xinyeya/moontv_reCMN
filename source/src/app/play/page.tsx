@@ -9,6 +9,15 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 
 import {
+  CineDownloadMedia,
+  CineDownloadQuality,
+  isCineCastAvailable,
+  startCineBatchDownload,
+  startCineCast,
+  startCineDownload,
+  subscribeCineCastEvents,
+} from '@/lib/cast.client';
+import {
   deleteFavorite,
   deletePlayRecord,
   deleteSkipConfig,
@@ -21,23 +30,20 @@ import {
   saveSkipConfig,
   subscribeToDataUpdates,
 } from '@/lib/db.client';
-import {
-  CineDownloadMedia,
-  CineDownloadQuality,
-  isCineCastAvailable,
-  startCineCast,
-  startCineDownload,
-  startCineBatchDownload,
-  subscribeCineCastEvents,
-} from '@/lib/cast.client';
 import { SearchResult } from '@/lib/types';
 import { getVideoResolutionFromM3u8, processImageUrl } from '@/lib/utils';
+import {
+  getRoomRemotePlaybackRate,
+  isRemoteRoomRateActive,
+  usePlaySync,
+} from '@/hooks/usePlaySync';
 
 import DanmakuOverlay, {
   type DanmakuComment,
 } from '@/components/DanmakuOverlay';
 import EpisodeSelector from '@/components/EpisodeSelector';
 import PageLayout from '@/components/PageLayout';
+import WatchRoomPlayEntry from '@/components/watch-room/WatchRoomPlayEntry';
 
 // 扩展 HTMLVideoElement 类型以支持 hls 属性
 declare global {
@@ -139,7 +145,10 @@ function PlayPageClient() {
     needPreferRef.current = needPrefer;
   }, [needPrefer]);
   // 集数相关
-  const [currentEpisodeIndex, setCurrentEpisodeIndex] = useState(0);
+  const [currentEpisodeIndex, setCurrentEpisodeIndex] = useState(() => {
+    const ep = Number(searchParams.get('ep'));
+    return Number.isInteger(ep) && ep >= 1 && ep <= 10000 ? ep - 1 : 0;
+  });
 
   const currentSourceRef = useRef(currentSource);
   const currentIdRef = useRef(currentId);
@@ -251,6 +260,19 @@ function PlayPageClient() {
 
   const artPlayerRef = useRef<any>(null);
   const artRef = useRef<HTMLDivElement | null>(null);
+
+  // 观影室同步：房主周期广播播放状态，房员跟随房主的视频/集数/进度/倍速
+  usePlaySync({
+    artPlayerRef,
+    videoId: currentId,
+    videoName: videoTitle,
+    videoYear,
+    searchTitle,
+    currentEpisode: currentEpisodeIndex + 1,
+    currentSource,
+    videoUrl,
+    page: '/play',
+  });
 
   // CineCast Android App 投屏状态监听
   useEffect(() => {
@@ -995,7 +1017,7 @@ function PlayPageClient() {
       // 未指定源和 id 或需要优选，且开启优选开关
       if (
         (!currentSource || !currentId || needPreferRef.current) &&
-        optimizationEnabled
+        optimizationEnabled && !searchParams.get('room')
       ) {
         setLoadingStage('preferring');
         setLoadingMessage('⚡ 正在优选最佳播放源...');
@@ -1049,7 +1071,7 @@ function PlayPageClient() {
         const key = generateStorageKey(currentSource, currentId);
         const record = allRecords[key];
 
-        if (record) {
+        if (record && !searchParams.get('ep') && !searchParams.get('room')) {
           const targetIndex = record.index - 1;
           const targetTime = record.play_time;
 
@@ -1787,6 +1809,8 @@ function PlayPageClient() {
         lastVolumeRef.current = artPlayerRef.current.volume;
       });
       artPlayerRef.current.on('video:ratechange', () => {
+        // 猫影适配：观影室同步来的倍速不写入个人偏好，退出房间后仍使用自己的倍速
+        if (isRemoteRoomRateActive()) return;
         lastPlaybackRateRef.current = artPlayerRef.current.playbackRate;
       });
 
@@ -1814,13 +1838,14 @@ function PlayPageClient() {
           ) {
             artPlayerRef.current.volume = lastVolumeRef.current;
           }
+          // 猫影适配：房员优先恢复房主同步的倍速，其他人恢复记忆倍速
+          const targetRate =
+            getRoomRemotePlaybackRate() ?? lastPlaybackRateRef.current;
           if (
-            Math.abs(
-              artPlayerRef.current.playbackRate - lastPlaybackRateRef.current
-            ) > 0.01 &&
+            Math.abs(artPlayerRef.current.playbackRate - targetRate) > 0.01 &&
             isWebkit
           ) {
-            artPlayerRef.current.playbackRate = lastPlaybackRateRef.current;
+            artPlayerRef.current.playbackRate = targetRate;
           }
           artPlayerRef.current.notice.show = '';
         }, 0);
@@ -1831,6 +1856,7 @@ function PlayPageClient() {
 
       // 监听视频时间更新事件，实现跳过片头片尾
       artPlayerRef.current.on('video:timeupdate', () => {
+        if (artRef.current?.dataset.watchGuest === 'true') return;
         if (!skipConfigRef.current.enable) return;
 
         const currentTime = artPlayerRef.current.currentTime || 0;
@@ -1882,6 +1908,7 @@ function PlayPageClient() {
 
       // 监听视频播放结束事件，自动播放下一集
       artPlayerRef.current.on('video:ended', () => {
+        if (artRef.current?.dataset.watchGuest === 'true') return;
         const d = detailRef.current;
         const idx = currentEpisodeIndexRef.current;
         if (d && d.episodes && idx < d.episodes.length - 1) {
@@ -2155,6 +2182,7 @@ function PlayPageClient() {
             </button>
           </div>
 
+          <WatchRoomPlayEntry artRef={artRef} />
           <div
             className={`grid gap-4 lg:h-[500px] xl:h-[650px] 2xl:h-[750px] transition-all duration-300 ease-in-out ${
               isEpisodeSelectorCollapsed

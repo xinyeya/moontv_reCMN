@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { downloadTsSegment, parseM3U8 } from '@/enhanced/lib/m3u8-downloader';
+import { boundedMediaProxy } from '@/enhanced/lib/bounded-media-proxy';
+import { parseM3U8 } from '@/enhanced/lib/m3u8-downloader';
 import { validateMediaUrl } from '@/enhanced/lib/url-guard';
 
 export const dynamic = 'force-dynamic';
@@ -79,14 +80,8 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const data = await downloadTsSegment(url);
-    
-    return new NextResponse(data, {
-      headers: {
-        'Content-Type': 'application/octet-stream',
-        'Cache-Control': 'public, max-age=31536000',
-      },
-    });
+    if (process.env.MEDIA_PROXY_ENABLED !== 'true') return NextResponse.json({ error: '服务器分片代理已关闭，请使用源站直连' }, { status: 403 });
+    return boundedMediaProxy(url, request.signal);
   } catch (error) {
     // eslint-disable-next-line no-console
     console.error('代理下载失败:', error);

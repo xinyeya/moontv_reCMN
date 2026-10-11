@@ -1,7 +1,17 @@
 'use client';
-import { Film, Home, UserRound } from 'lucide-react';
+import { Film, Home, UserRound, Users } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+
+import { useWatchRoomContextSafe } from '@/components/WatchRoomProvider';
+
+// 每个入口在路径中的匹配前缀：/douban 与 /watch-room 都带子路径。
+function matchPrefix(href: string) {
+  if (href.includes('/douban')) return '/douban';
+  if (href === '/watch-room') return '/watch-room';
+  if (href.endsWith('/mine')) return '/mine';
+  return href;
+}
 
 export default function MobileBottomNav({
   activePath,
@@ -10,9 +20,14 @@ export default function MobileBottomNav({
 }) {
   const pathname = usePathname();
   const active = activePath ?? pathname;
+  // 观影室未启用（或服务不可用）时不显示入口。
+  const watchRoom = useWatchRoomContextSafe();
   const items = [
     { icon: Home, label: '首页', href: '/' },
     { icon: Film, label: '影视', href: '/douban?type=movie' },
+    ...(watchRoom?.isEnabled
+      ? [{ icon: Users, label: '观影室', href: '/watch-room' }]
+      : []),
     { icon: UserRound, label: '我的', href: '/mine' },
   ];
   return (
@@ -26,11 +41,9 @@ export default function MobileBottomNav({
     >
       <ul className='flex'>
         {items.map(({ icon: Icon, label, href }) => {
-          const selected = href.includes('/douban')
-            ? active.startsWith('/douban')
-            : href.endsWith('/mine')
-            ? active.startsWith('/mine')
-            : active === href;
+          const prefix = matchPrefix(href);
+          const selected =
+            prefix === '/' ? active === '/' : active.startsWith(prefix);
           return (
             <li key={href} className='min-w-0 flex-1'>
               <Link
