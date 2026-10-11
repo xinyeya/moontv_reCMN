@@ -1,18 +1,11 @@
 // 猫影适配：观影室同步状态 ↔ 播放页地址的互转。
 // 猫影的播放页通过 query 参数读取片源与集数（见 src/app/play/page.tsx 的 searchParams 读取），
-// 因此成员跟随房主时，需要把 PlayState 还原成普通版/增强版播放页的地址。
+// 因此成员跟随房主时，统一将 PlayState 还原成增强版播放页地址。
 import type { PlayState } from '@/types/watch-room';
 
 export const WATCH_ROOM_PLAY_PAGES = ['/play', '/enhanced/play'] as const;
 
 export type WatchRoomPlayPage = (typeof WATCH_ROOM_PLAY_PAGES)[number];
-
-function isPlayPage(value: unknown): value is WatchRoomPlayPage {
-  return (
-    typeof value === 'string' &&
-    (WATCH_ROOM_PLAY_PAGES as readonly string[]).includes(value)
-  );
-}
 
 /** 播放页地址使用的参数名（与 src/app/play/page.tsx 的 searchParams.get 一一对应）。 */
 export interface PlayerQuery {
@@ -34,7 +27,8 @@ export function playerQueryFromState(state: PlayState): PlayerQuery {
     title: state.videoName,
     year: state.videoYear,
     stitle: state.searchTitle,
-    page: isPlayPage(state.page) ? state.page : '/play',
+    // Legacy room states may point to /play. Rooms now stay in enhanced mode.
+    page: '/enhanced/play',
   };
 }
 
@@ -73,7 +67,6 @@ export function isSamePlayback(
     state.videoId === current.videoId &&
     state.source === current.source &&
     (state.episode ?? 1) === (current.episode ?? 1) &&
-    (isPlayPage(state.page) ? state.page : '/play') ===
-      (isPlayPage(current.page) ? current.page : '/play')
+    current.page === '/enhanced/play'
   );
 }

@@ -15,6 +15,8 @@ export type DanmakuFormat = 'json' | 'xml';
 function getDanmakuApiBaseUrl(): string {
   if (typeof window === 'undefined') return '';
 
+  if ((window as any).RUNTIME_CONFIG?.DANMU_SOURCE_MODE !== 'self') return '/api/danmaku/proxy';
+
   const baseUrl =
     (window as any).RUNTIME_CONFIG?.DANMU_API_BASE_URL ||
     process.env.NEXT_PUBLIC_DANMU_API_BASE_URL ||

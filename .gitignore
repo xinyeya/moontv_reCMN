@@ -4,3 +4,8 @@ source/public/sw.js
 redis-data/
 source/public/sw.js
 maoying.tar.sha256
+source/public/assets/subtitles/bitsub/
+source/public/assets/subtitles/jassub/*
+!source/public/assets/subtitles/jassub/NotoSansCJK-Regular.ttc
+!source/public/assets/subtitles/jassub/Noto-LICENSE.txt
+source/.next-subtitle-check/

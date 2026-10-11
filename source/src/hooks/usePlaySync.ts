@@ -108,7 +108,7 @@ export function usePlaySync({
   const ownerPlaySyncActiveRef = useRef(false); // 房主的播放同步是否已激活（卸载时据此通知房员）
 
   // 检查是否在房间内
-  const isInRoom = !!(watchRoom && watchRoom.currentRoom);
+  const isInRoom = page === '/enhanced/play' && !!(watchRoom && watchRoom.currentRoom);
   const isOwner = watchRoom?.isOwner || false;
   // 猫影适配：播放控制权 —— 房主本人，或被房主授予控制权的成员。
   // Provider 还没提供该字段时（旧版本）退回房主判断，保证旧 Provider 仍可用。

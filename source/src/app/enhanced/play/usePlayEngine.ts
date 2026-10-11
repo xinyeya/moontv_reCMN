@@ -55,6 +55,7 @@ import {
   resolveLevelHeight,
   savePreferredQualityHeight,
 } from '@/enhanced/lib/hls-quality';
+import { attachLocalSubtitles } from '@/enhanced/lib/local-subtitles';
 import {
   describeHlsError,
   PlaybackRecovery,
@@ -2546,6 +2547,8 @@ export function usePlayEngine() {
           },
         ],
       });
+
+      attachLocalSubtitles(artPlayerRef.current);
 
       // 监听播放器事件
       artPlayerRef.current.on('ready', () => {

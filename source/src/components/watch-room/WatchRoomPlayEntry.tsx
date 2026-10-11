@@ -96,7 +96,7 @@ export default function WatchRoomPlayEntry({
   const handleCopyInvite = async () => {
     if (!currentRoom) return;
 
-    const url = `${window.location.origin}/watch-room?room=${encodeURIComponent(
+    const url = `${window.location.origin}/enhanced/watch-room?room=${encodeURIComponent(
       currentRoom.id
     )}`;
     try {
@@ -114,7 +114,7 @@ export default function WatchRoomPlayEntry({
   if (!watchRoom || !isEnabled) return null;
 
   if (!isInRoom) {
-    if (!watchRoom.config?.canCreateRoom) return <a href='/watch-room' className='mb-3 block text-sm text-green-600'>加入观影室</a>;
+    if (!watchRoom.config?.canCreateRoom) return <a href='/enhanced/watch-room' className='mb-3 block text-sm text-green-600'>加入观影室</a>;
     return (
       <div className='mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-green-200 bg-green-50/70 px-3 py-2 text-xs dark:border-green-900 dark:bg-green-950/30'>
         <Users className='h-4 w-4 shrink-0 text-green-600 dark:text-green-400' />

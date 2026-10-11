@@ -32,7 +32,7 @@ test('站长勾选 VIP 后保存授权名单，全员增强开关不自动加入
 
 test('增强版手机导航显示已启用的观影室，关闭功能后隐藏', () => {
   const { unmount } = render(<MobileBottomNav />);
-  expect(screen.getByRole('link', { name: '观影室' })).toHaveAttribute('href', '/watch-room');
+  expect(screen.getByRole('link', { name: '观影室' })).toHaveAttribute('href', '/enhanced/watch-room');
   unmount();
   mockEnabled = false;
   render(<MobileBottomNav />);

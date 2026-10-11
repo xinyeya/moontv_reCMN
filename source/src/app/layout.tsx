@@ -13,7 +13,7 @@ import { displaySiteName } from '@/lib/site-brand';
 
 import OnlinePresence from '@/components/OnlinePresence';
 import ReleaseAnnouncementDialog from '@/components/ReleaseAnnouncementDialog';
-import ChatFloatingWindow from '@/components/watch-room/ChatFloatingWindow';
+import EnhancedWatchRoomChat from '@/components/watch-room/EnhancedWatchRoomChat';
 import { WatchRoomProvider } from '@/components/WatchRoomProvider';
 
 import { GlobalErrorIndicator } from '../components/GlobalErrorIndicator';
@@ -154,7 +154,7 @@ export default async function RootLayout({
             <WatchRoomProvider>
               {ONLINE_STATS_ENABLED && <OnlinePresence />}
               {children}
-              <ChatFloatingWindow />
+              <EnhancedWatchRoomChat />
             </WatchRoomProvider>
             <ReleaseAnnouncementDialog />
             <GlobalErrorIndicator />

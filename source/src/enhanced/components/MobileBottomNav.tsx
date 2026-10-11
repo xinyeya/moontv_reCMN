@@ -18,7 +18,7 @@ export default function MobileBottomNav({
     { icon: Home, label: '首页', href: '/enhanced' },
     { icon: Film, label: '影视', href: '/enhanced/douban?type=movie' },
     { icon: Trophy, label: '榜单', href: '/enhanced/ranking' },
-    ...(watchRoom?.isEnabled ? [{ icon: Users, label: '观影室', href: '/watch-room' }] : []),
+    ...(watchRoom?.isEnabled ? [{ icon: Users, label: '观影室', href: '/enhanced/watch-room' }] : []),
     { icon: UserRound, label: '我的', href: '/enhanced/mine' },
   ];
   return (

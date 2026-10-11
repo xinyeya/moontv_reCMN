@@ -13,6 +13,7 @@ export interface AdminConfig {
     DoubanImageProxyType?: string;
     DoubanImageProxy?: string;
     DanmakuApiBaseUrl?: string;
+    DanmakuSourceMode?: 'self' | 'public-fallback';
     TVBoxEnabled?: boolean;
     TVBoxPassword?: string;
     PlaybackSaveInterval?: number;

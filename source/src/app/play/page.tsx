@@ -44,7 +44,6 @@ import DanmakuOverlay, {
 } from '@/components/DanmakuOverlay';
 import EpisodeSelector from '@/components/EpisodeSelector';
 import PageLayout from '@/components/PageLayout';
-import WatchRoomPlayEntry from '@/components/watch-room/WatchRoomPlayEntry';
 
 // 扩展 HTMLVideoElement 类型以支持 hls 属性
 declare global {
@@ -2184,7 +2183,6 @@ function PlayPageClient() {
             </button>
           </div>
 
-          <WatchRoomPlayEntry artRef={artRef} />
           <div
             className={`grid gap-4 lg:h-[500px] xl:h-[650px] 2xl:h-[750px] transition-all duration-300 ease-in-out ${
               isEpisodeSelectorCollapsed

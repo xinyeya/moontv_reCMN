@@ -3,7 +3,7 @@ import React from 'react';
 
 import { useWatchRoomContextSafe,WatchRoomProvider } from '@/components/WatchRoomProvider';
 
-let mockPath = '/play';
+let mockPath = '/enhanced/play';
 const mockConnect = jest.fn().mockResolvedValue(undefined);
 const mockDisconnect = jest.fn();
 jest.mock('next/navigation', () => ({ usePathname: () => mockPath }));
@@ -15,7 +15,7 @@ function Probe() {
   return <button onClick={() => context?.ensureConnected()}>{context?.isEnabled ? '创建房间' : '加载中'}</button>;
 }
 beforeEach(() => {
-  mockPath = '/play'; localStorage.clear(); mockConnect.mockClear(); mockDisconnect.mockClear();
+  mockPath = '/enhanced/play'; localStorage.clear(); mockConnect.mockClear(); mockDisconnect.mockClear();
   global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ WatchRoom: { enabled: true, serverType: 'internal' } }) });
 });
 test('ordinary playback does not open a socket until explicitly creating a room', async () => {
@@ -26,7 +26,7 @@ test('ordinary playback does not open a socket until explicitly creating a room'
   await waitFor(() => expect(mockConnect).toHaveBeenCalledTimes(1));
 });
 test('room lobby opens a connection automatically', async () => {
-  mockPath = '/watch-room';
+  mockPath = '/enhanced/watch-room';
   render(<WatchRoomProvider><Probe /></WatchRoomProvider>);
   await waitFor(() => expect(mockConnect).toHaveBeenCalledTimes(1));
 });

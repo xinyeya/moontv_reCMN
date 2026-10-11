@@ -41,6 +41,7 @@ export async function POST(request: NextRequest) {
       DoubanImageProxy,
       DisableYellowFilter,
       DanmakuApiBaseUrl,
+      DanmakuSourceMode,
       TVBoxEnabled,
       TVBoxPassword,
       PlaybackSaveInterval,
@@ -55,6 +56,7 @@ export async function POST(request: NextRequest) {
       DoubanImageProxy: string;
       DisableYellowFilter: boolean;
       DanmakuApiBaseUrl?: string;
+      DanmakuSourceMode?: 'self' | 'public-fallback';
       TVBoxEnabled?: boolean;
       TVBoxPassword?: string;
       PlaybackSaveInterval?: number;
@@ -71,6 +73,7 @@ export async function POST(request: NextRequest) {
       typeof DoubanImageProxyType !== 'string' ||
       typeof DoubanImageProxy !== 'string' ||
       typeof DisableYellowFilter !== 'boolean' ||
+      (DanmakuSourceMode !== undefined && !['self', 'public-fallback'].includes(DanmakuSourceMode)) ||
       (DanmakuApiBaseUrl !== undefined &&
         typeof DanmakuApiBaseUrl !== 'string') ||
       (TVBoxEnabled !== undefined && typeof TVBoxEnabled !== 'boolean') ||
@@ -111,6 +114,7 @@ export async function POST(request: NextRequest) {
       DoubanImageProxy,
       DisableYellowFilter,
       DanmakuApiBaseUrl,
+      DanmakuSourceMode: DanmakuSourceMode ?? adminConfig.SiteConfig.DanmakuSourceMode ?? 'public-fallback',
       TVBoxEnabled,
       TVBoxPassword,
       PlaybackSaveInterval,

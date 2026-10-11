@@ -68,6 +68,8 @@ const nextConfig = {
 
 const withPWA = require('next-pwa')({
   dest: 'public',
+  // Advanced subtitle assets are large and must only load on explicit use.
+  publicExcludes: ['!noprecache/**/*', '!assets/subtitles/**/*'],
   disable: process.env.NODE_ENV === 'development',
   register: true,
   skipWaiting: true,

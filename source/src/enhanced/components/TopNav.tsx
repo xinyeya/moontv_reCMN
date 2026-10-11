@@ -448,11 +448,6 @@ const TopNav = ({ activePath }: TopNavProps) => {
 
           {/* 导航菜单 */}
           <nav className='flex items-center gap-1 flex-shrink-0'>
-            {watchRoom?.isEnabled && (
-              <Link href='/watch-room' className='flex items-center gap-2 rounded-lg px-3 py-2 font-medium text-green-600 hover:bg-green-500/10 dark:text-green-400'>
-                <Users className='h-4 w-4' /><span>观影室</span>
-              </Link>
-            )}
             {isClient && !simpleMode && (
               <Link
                 href='/enhanced'
@@ -500,6 +495,20 @@ const TopNav = ({ activePath }: TopNavProps) => {
                   </Link>
                 );
               })}
+            {watchRoom?.isEnabled && (
+              <Link
+                href='/enhanced/watch-room'
+                aria-current={
+                  pathname.startsWith('/enhanced/watch-room')
+                    ? 'page'
+                    : undefined
+                }
+                className='flex items-center gap-2 rounded-lg px-3 py-2 font-medium text-green-600 hover:bg-green-500/10 dark:text-green-400'
+              >
+                <Users className='h-4 w-4' />
+                <span>观影室</span>
+              </Link>
+            )}
           </nav>
 
           {/* 中间占位区域 */}

@@ -20,6 +20,7 @@ import { logoutCurrentSession } from '@/lib/logout.client';
 
 import SiteLogo from '@/components/SiteLogo';
 
+import LocalSubtitleSettings from '@/enhanced/components/LocalSubtitleSettings';
 import { getAuthInfoFromBrowserCookie } from '@/enhanced/lib/auth';
 import {
   checkForUpdates,
@@ -1043,6 +1044,8 @@ export const UserMenu = ({
               </div>
             </label>
           </div>
+
+          <LocalSubtitleSettings />
 
           {/* 自动匹配弹幕 */}
           <div className='flex items-center justify-between'>

@@ -29,7 +29,6 @@ const ConditionalNav = () => {
   const hideMobileHeader = [
     '/enhanced/admin',
     '/enhanced/search',
-    '/enhanced/douban',
     '/enhanced/play',
     '/enhanced/mine',
   ].some((path) => pathname === path || pathname.startsWith(path + '/'));
@@ -37,7 +36,7 @@ const ConditionalNav = () => {
   return (
     <>
       {/* 移动端头部 - 固定在根布局，避免页面切换时重新渲染 */}
-      {!hideMobileHeader && pathname !== '/enhanced/ranking' && (
+      {!hideMobileHeader && (
         <MobileHeader showBackButton={false} />
       )}
 

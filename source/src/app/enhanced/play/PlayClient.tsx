@@ -226,24 +226,6 @@ export default function PlayClient() {
         </div>
 
         {/* 详情展示 */}
-        <button
-          type='button'
-          onClick={() =>
-            window.location.assign(
-              '/play?' +
-                new URLSearchParams({
-                  source: currentSource,
-                  id: currentId,
-                  title: videoTitle,
-                  stitle: searchTitle,
-                  ep: String(currentEpisodeIndex),
-                }).toString()
-            )
-          }
-          className='mb-3 rounded-lg border border-green-600 px-4 py-2 text-sm text-green-700 dark:text-green-400'
-        >
-          切换原版播放器（iKun弹幕）
-        </button>
         <VideoDetailPanel
           videoTitle={videoTitle}
           videoYear={videoYear}

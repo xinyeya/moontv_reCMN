@@ -165,7 +165,7 @@ export default function ChatFloatingWindow() {
 
   // 邀请链接：打开即自动加入当前房间
   const inviteUrl = typeof window !== 'undefined' && currentRoom
-    ? `${window.location.origin}/watch-room?room=${currentRoom.id}`
+    ? `${window.location.origin}/enhanced/watch-room?room=${currentRoom.id}`
     : '';
 
   const handleSendMessage = () => {

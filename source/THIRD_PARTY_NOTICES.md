@@ -1,5 +1,17 @@
 # MoonTVPlus 观影室
 
+## 外挂字幕依赖
+
+增强版本地字幕采用 JASSUB 1.8.8（https://github.com/ThaUnknown/jassub）与
+libbitsub 1.12.1（https://github.com/altqx/libbitsub）。渲染器静态文件由
+`scripts/prepare-subtitle-assets.cjs` 从固定版本的 npm 包复制；随包的版权和
+许可证文件一同复制到 `public/assets/subtitles`，并随 Docker 镜像分发。
+Noto Sans CJK 字体来自本地 MoonTVPlus 的未修改字体资源，按 SIL OFL 1.1 分发，
+许可证位于 `public/assets/subtitles/jassub/Noto-LICENSE.txt`，上游为
+https://github.com/notofonts/noto-cjk 。本次字幕控制与设置代码为猫影新增实现。
+
+## 观影室来源
+
 本项目「观影室」迁移自用户提供的 `MoonTVPlus-main` 源码：服务端房间事件与生命周期、
 类型定义、Socket.IO 客户端连接管理、语音 Hook、屏幕共享 Hook，以及房间大厅、屏幕共享页
 和全局聊天悬浮窗。原项目贡献者保留其版权；其许可证为 CC BY-NC-SA 4.0，

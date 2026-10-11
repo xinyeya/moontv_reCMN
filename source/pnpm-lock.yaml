@@ -65,6 +65,9 @@ importers:
       hls.js:
         specifier: ^1.6.6
         version: 1.6.6
+      libbitsub:
+        specifier: 1.12.1
+        version: 1.12.1(hls.js@1.6.6)(react@18.3.1)
       lucide-react:
         specifier: ^0.438.0
         version: 0.438.0(react@18.3.1)
@@ -192,6 +195,9 @@ importers:
       husky:
         specifier: ^7.0.4
         version: 7.0.4
+      jassub:
+        specifier: 1.8.8
+        version: 1.8.8
       jest:
         specifier: ^27.5.1
         version: 27.5.1(ts-node@10.9.2(@types/node@24.0.3)(typescript@4.9.5))
@@ -4321,6 +4327,9 @@ packages:
     engines: {node: '>=10'}
     hasBin: true
 
+  jassub@1.8.8:
+    resolution: {integrity: sha512-Vtw27Z0/hN2Tm2Qs4HAR+eONwwSD5ULo/hisPvmiaW9Ya6aFCt7esvWQSZy6nvBASbRyKmpghgeioIPqXGHA0Q==}
+
   jest-changed-files@27.5.1:
     resolution: {integrity: sha512-buBLMiByfWGCoMsLLzGUUSpAmIAGnbR2KJoMN10ziLhOLvP4e0SlypHnAel8iqQXTrcbmfEY9sSqae5sgUsTvw==}
     engines: {node: ^10.13.0 || ^12.13.0 || ^14.15.0 || >=15.0.0}
@@ -4594,6 +4603,24 @@ packages:
   levn@0.4.1:
     resolution: {integrity: sha512-+bT2uH4E5LGE7h/n3evcS/sQlJXCpIp6ym8OWJ5eV6+67Dsql/LaaT7qJBAt2rzfoa/5QBGBhxDix1dMt2kQKQ==}
     engines: {node: '>= 0.8.0'}
+
+  libbitsub@1.12.1:
+    resolution: {integrity: sha512-5OzJzT5wufax1IQYGknTC3p8DkkcmZbqpNEMdyqK3BCqrFMgrvaKg3CYBFYaGjkgAuTRgBKP8T9FoTgFP+1/OA==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      hls.js: '>=1.0.0'
+      react: '>=18.0.0'
+      shaka-player: '>=4.0.0'
+      video.js: '>=7.0.0'
+    peerDependenciesMeta:
+      hls.js:
+        optional: true
+      react:
+        optional: true
+      shaka-player:
+        optional: true
+      video.js:
+        optional: true
 
   lilconfig@2.0.5:
     resolution: {integrity: sha512-xaYmXZtTHPAw5m+xLN8ab9C+3a8YmV3asNSPOATITbtwrfbwaLJj8h66H1WMIpALCkqsIzK3h7oQ+PdX+LQ9Eg==}
@@ -5544,6 +5571,9 @@ packages:
 
   run-parallel@1.2.0:
     resolution: {integrity: sha512-5l4VyZR86LZ/lDxZTR6jqL8AFE2S0IFLMP26AbjsLVADxHdhB/c0GUsH+y39UfCi3dzz8OlQuPmnaJOMoDHQBA==}
+
+  rvfc-polyfill@1.0.8:
+    resolution: {integrity: sha512-uA+0wwTkZ4OT8v45pfDfH+7Yq8mY6MvNngiF5Sq6VBgjJsvsfgt7Q18cyZqZjfAhW9rhkgXPX0cW0R9uw7yElA==}
 
   rxjs@7.8.2:
     resolution: {integrity: sha512-dhKf903U/PQZY6boNNtAGdWbG85WAbjT/1xYoZIC7FAY0yWapOBQVsVrDl58W86//e1VpMNBtRV4MaXfdMySFA==}
@@ -11157,6 +11187,10 @@ snapshots:
       filelist: 1.0.4
       minimatch: 3.1.2
 
+  jassub@1.8.8:
+    dependencies:
+      rvfc-polyfill: 1.0.8
+
   jest-changed-files@27.5.1:
     dependencies:
       '@jest/types': 27.5.1
@@ -11678,6 +11712,13 @@ snapshots:
     dependencies:
       prelude-ls: 1.2.1
       type-check: 0.4.0
+
+  libbitsub@1.12.1(hls.js@1.6.6)(react@18.3.1):
+    dependencies:
+      '@webgpu/types': 0.1.74
+    optionalDependencies:
+      hls.js: 1.6.6
+      react: 18.3.1
 
   lilconfig@2.0.5: {}
 
@@ -12562,6 +12603,8 @@ snapshots:
   run-parallel@1.2.0:
     dependencies:
       queue-microtask: 1.2.3
+
+  rvfc-polyfill@1.0.8: {}
 
   rxjs@7.8.2:
     dependencies:

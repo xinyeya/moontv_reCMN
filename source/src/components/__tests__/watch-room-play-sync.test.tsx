@@ -15,8 +15,8 @@ jest.mock('@/lib/watch-room-socket', () => ({ watchRoomSocketManager: { serverNo
 
 const player = { on: jest.fn(), off: jest.fn(), currentTime: 10, playbackRate: 1, playing: false, play: jest.fn(() => Promise.resolve()), pause: jest.fn(), notice: { show: '' } };
 const playerRef = { current: player };
-function Fixture() {
-  usePlaySync({ artPlayerRef: playerRef, videoId: 'video', videoName: 'video', currentEpisode: 1, currentSource: 'source', videoUrl: 'https://source.test/v.m3u8', page: '/play' });
+function Fixture({page = '/enhanced/play'}: {page?: '/play' | '/enhanced/play'}) {
+  usePlaySync({ artPlayerRef: playerRef, videoId: 'video', videoName: 'video', currentEpisode: 1, currentSource: 'source', videoUrl: 'https://source.test/v.m3u8', page });
   return null;
 }
 const location = window.location;
@@ -34,6 +34,7 @@ test('host follows an authorized member changing episode with a real page reload
   const view = render(<Fixture />);
   act(() => handlers['play:change']({ type: 'play', videoId: 'video', source: 'source', episode: 2, page: '/play', currentTime: 0, isPlaying: false }));
   const url = new URL((window.location.replace as jest.Mock).mock.calls[0][0], 'http://localhost');
+  expect(url.pathname).toBe('/enhanced/play');
   expect(url.searchParams.get('ep')).toBe('2');
   expect(url.searchParams.get('room')).toBe('ROOM');
   view.unmount();
@@ -43,6 +44,15 @@ test('granted member retains controls without periodically competing with host u
   const view = render(<Fixture />);
   act(() => { jest.advanceTimersByTime(5500); });
   expect(context.changeVideo).toHaveBeenCalled();
+  expect(context.updatePlayState).not.toHaveBeenCalled();
+  view.unmount();
+});
+
+test('original player does not subscribe or broadcast room playback', () => {
+  const view = render(<Fixture page='/play' />);
+  act(() => { jest.advanceTimersByTime(5500); });
+  expect(socket.on).not.toHaveBeenCalled();
+  expect(context.changeVideo).not.toHaveBeenCalled();
   expect(context.updatePlayState).not.toHaveBeenCalled();
   view.unmount();
 });

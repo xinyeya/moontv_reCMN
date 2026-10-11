@@ -35,11 +35,11 @@ import type {
 type WatchRoomSocket = import('@/lib/watch-room-socket').WatchRoomSocket;
 
 const WATCH_ROOM_NO_CONNECT_KEY = 'watch_room_no_connect';
-const WATCH_ROOM_SCREEN_PATH = '/watch-room/screen';
+const WATCH_ROOM_SCREEN_PATH = '/enhanced/watch-room/screen';
 const WATCH_ROOM_NO_CONNECT_TIMESTAMP_KEY = 'watch_room_no_connect_timestamp';
 const WATCH_ROOM_NO_CONNECT_TTL_MS = 10 * 60 * 1000;
 // 猫影适配：只有这些页面可能用到观影室，其余页面不维持长连接。
-const WATCH_ROOM_PAGE_PATHS = ['/watch-room'];
+const WATCH_ROOM_PAGE_PATHS = ['/enhanced/watch-room'];
 
 function isTVPagePath(pathname: string | null) {
   return pathname === '/tv' || Boolean(pathname?.startsWith('/tv/'));
@@ -321,7 +321,7 @@ export function WatchRoomProvider({ children }: WatchRoomProviderProps) {
   );
   const shouldHoldConnection =
     isWatchRoomPage || Boolean(currentRoomId) ||
-    (['/play', '/enhanced/play'].includes(pathname) && hasStoredCredential);
+    (pathname === '/enhanced/play' && hasStoredCredential);
 
   const ensureConnected = useCallback(async () => {
     if (!config?.enabled) throw new Error('观影室未启用');
