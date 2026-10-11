@@ -1,0 +1,13 @@
+在本机 PowerShell 执行：
+cd D:\xinye\AI\moontv
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "D:\xinye\AI\moontv\build-docker.ps1"
+
+看到“打包完成”后，上传新生成的两个文件：
+D:\xinye\AI\moontv\maoying.tar
+D:\xinye\AI\moontv\maoying.tar.sha256
+
+服务器更新：
+cd /www/docker/moontv
+sha256sum -c maoying.tar.sha256 &&
+docker load -i maoying.tar &&
+docker compose up -d --no-build --force-recreate --no-deps moontv

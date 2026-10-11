@@ -1924,6 +1924,7 @@ function AdminPageClient() {
           </div>
 
           {/* 站点配置标签 */}
+          {role === 'owner' && <div className='mb-6'><EnhancedAccessSettings /></div>}
           <CollapsibleTab
             title='站点配置'
             icon={
@@ -1936,7 +1937,6 @@ function AdminPageClient() {
             onToggle={() => toggleTab('siteConfig')}
           >
             <SiteConfigComponent config={config} />
-            {role === 'owner' && <EnhancedAccessSettings />}
             {role === 'owner' && <AnnouncementPublisher />}
           </CollapsibleTab>
 

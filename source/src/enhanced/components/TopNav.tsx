@@ -14,6 +14,7 @@ import {
   Trash2,
   Trophy,
   Tv,
+  Users,
   X,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -22,6 +23,7 @@ import { memo, useEffect, useRef, useState } from 'react';
 
 import AppDownloadButton from '@/components/AppDownloadButton';
 import SiteLogo from '@/components/SiteLogo';
+import { useWatchRoomContextSafe } from '@/components/WatchRoomProvider';
 
 import {
   addSearchHistory,
@@ -46,6 +48,7 @@ const TopNav = ({ activePath }: TopNavProps) => {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { siteName } = useSite();
+  const watchRoom = useWatchRoomContextSafe();
   const { startLoading } = useNavigationLoading();
 
   const [active, setActive] = useState(activePath || '/enhanced');
@@ -445,6 +448,11 @@ const TopNav = ({ activePath }: TopNavProps) => {
 
           {/* 导航菜单 */}
           <nav className='flex items-center gap-1 flex-shrink-0'>
+            {watchRoom?.isEnabled && (
+              <Link href='/watch-room' className='flex items-center gap-2 rounded-lg px-3 py-2 font-medium text-green-600 hover:bg-green-500/10 dark:text-green-400'>
+                <Users className='h-4 w-4' /><span>观影室</span>
+              </Link>
+            )}
             {isClient && !simpleMode && (
               <Link
                 href='/enhanced'

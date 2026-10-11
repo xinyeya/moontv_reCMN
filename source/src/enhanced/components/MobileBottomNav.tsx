@@ -1,7 +1,9 @@
 'use client';
-import { Film, Home, Trophy, UserRound } from 'lucide-react';
+import { Film, Home, Trophy, UserRound, Users } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+
+import { useWatchRoomContextSafe } from '@/components/WatchRoomProvider';
 
 export default function MobileBottomNav({
   activePath,
@@ -10,11 +12,13 @@ export default function MobileBottomNav({
 }) {
   const pathname = usePathname();
   const active = activePath ?? pathname;
+  const watchRoom = useWatchRoomContextSafe();
 
   const items = [
     { icon: Home, label: '首页', href: '/enhanced' },
     { icon: Film, label: '影视', href: '/enhanced/douban?type=movie' },
     { icon: Trophy, label: '榜单', href: '/enhanced/ranking' },
+    ...(watchRoom?.isEnabled ? [{ icon: Users, label: '观影室', href: '/watch-room' }] : []),
     { icon: UserRound, label: '我的', href: '/enhanced/mine' },
   ];
   return (

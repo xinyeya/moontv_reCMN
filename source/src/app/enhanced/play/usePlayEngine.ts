@@ -5,6 +5,7 @@
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
+import { anime4kPlugin } from '@/lib/anime4k-plugin';
 import {
   isCineCastAvailable,
   startCineCast,
@@ -2175,7 +2176,7 @@ export function usePlayEngine() {
         moreVideoAttr: {
           crossOrigin: 'anonymous',
         },
-        plugins: [danmukuPluginRef.current(danmakuConfigRef.current)],
+        plugins: [danmukuPluginRef.current(danmakuConfigRef.current), anime4kPlugin],
         // HLS 支持配置
         customType: {
           m3u8: function (video: HTMLVideoElement, url: string) {

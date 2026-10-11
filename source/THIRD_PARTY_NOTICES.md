@@ -27,3 +27,9 @@
   在同一端口同时提供页面与 WebSocket；运行镜像额外安装 `socket.io`。
 
 这些改编文件沿用原许可证，保留此署名及许可说明。其余项目文件依各自原有许可。
+
+## Anime4K 视频超分
+
+`src/lib/anime4k.ts` 的 WebGPU 渲染器迁移并改编自用户提供的 MoonTVPlus 源码，沿用上述 CC BY-NC-SA 4.0 许可。新增共享播放器插件负责用户设置、资源清理和错误时恢复原画。
+
+计算管线使用 `anime4k-webgpu` 1.0.0（Anime4KWebBoost/Anime4K-WebGPU），其 MIT 许可文本见 `licenses/Anime4K-WebGPU-LICENSE.txt`。GPU 超分完全在浏览器端执行，不包含服务端转码或视频代理兜底。

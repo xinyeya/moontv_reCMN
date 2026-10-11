@@ -39,6 +39,7 @@ import { Suspense, useCallback, useEffect, useState } from 'react';
 import Swal from 'sweetalert2';
 
 import AnnouncementPublisher from '@/components/admin/AnnouncementPublisher';
+import EnhancedAccessSettings from '@/components/admin/EnhancedAccessSettings';
 import { InviteManager } from '@/components/admin/InviteManager';
 
 import { BackButton } from '@/enhanced/components/BackButton';
@@ -3340,6 +3341,7 @@ function AdminPageClient() {
           </CollapsibleTab>
 
           {/* 站点配置标签 */}
+          {role === 'owner' && <div className='mb-6'><EnhancedAccessSettings /></div>}
           <CollapsibleTab
             title='站点配置'
             icon={

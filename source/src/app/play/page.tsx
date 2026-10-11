@@ -8,6 +8,7 @@ import { Download, Heart } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 
+import { anime4kPlugin } from '@/lib/anime4k-plugin';
 import {
   CineDownloadMedia,
   CineDownloadQuality,
@@ -1576,6 +1577,7 @@ function PlayPageClient() {
         theme: '#22c55e',
         lang: 'zh-cn',
         hotkey: false,
+        plugins: [anime4kPlugin],
         fastForward: true,
         autoOrientation: true,
         lock: true,
