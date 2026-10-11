@@ -80,7 +80,6 @@ interface SiteConfig {
   TVBoxEnabled?: boolean;
   TVBoxPassword?: string;
   DanmakuApiBaseUrl?: string;
-    DanmakuSourceMode?: 'self' | 'public-fallback';
   PlaybackSaveInterval?: number;
 }
 
@@ -2415,7 +2414,6 @@ const SiteConfigComponent = ({ config }: { config: AdminConfig | null }) => {
     TVBoxEnabled: false,
     TVBoxPassword: '',
     DanmakuApiBaseUrl: '',
-    DanmakuSourceMode: 'public-fallback',
     PlaybackSaveInterval: PLAYBACK_SAVE_DEFAULT_SECONDS,
   });
   // 保存状态
@@ -2506,7 +2504,6 @@ const SiteConfigComponent = ({ config }: { config: AdminConfig | null }) => {
         TVBoxEnabled: config.SiteConfig.TVBoxEnabled || false,
         TVBoxPassword: config.SiteConfig.TVBoxPassword || '',
         DanmakuApiBaseUrl: config.SiteConfig.DanmakuApiBaseUrl || '',
-        DanmakuSourceMode: config.SiteConfig.DanmakuSourceMode || 'public-fallback',
         PlaybackSaveInterval:
           config.SiteConfig.PlaybackSaveInterval || defaultSaveInterval,
       });
@@ -2758,16 +2755,8 @@ const SiteConfigComponent = ({ config }: { config: AdminConfig | null }) => {
       {/* 弹幕接口配置 */}
       <div className='space-y-3'>
         <div>
-          <label htmlFor='danmaku-source-mode' className='mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300'>弹幕来源</label>
-          <select id='danmaku-source-mode' value={siteSettings.DanmakuSourceMode || 'public-fallback'} onChange={(e) => setSiteSettings((prev) => ({...prev, DanmakuSourceMode: e.target.value as 'self' | 'public-fallback'}))} className='w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100'>
-            <option value='public-fallback'>优先 Plus 公共接口，失败后使用自建平台</option>
-            <option value='self'>始终使用自建平台</option>
-          </select>
-          <p className='mt-2 text-xs text-gray-500 dark:text-gray-400'>公共接口不可用时自动回退，自建平台需保持运行。切换后重新打开播放页生效。</p>
-        </div>
-        <div>
           <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
-            自建弹幕接口基础地址
+            弹幕接口基础地址
             <span className='ml-2 text-xs text-gray-500 dark:text-gray-400'>
               （如使用第三方弹幕服务，可在此填写其 API 根地址）
             </span>

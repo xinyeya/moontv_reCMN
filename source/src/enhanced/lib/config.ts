@@ -15,7 +15,6 @@ export function configSelfCheck(config: AdminConfig): AdminConfig {
     config.SiteConfig.DanmakuApiBaseUrl = process.env.NEXT_PUBLIC_DANMU_API_BASE_URL || 'https://danmu.xinyehome.top';
   }
   config.SiteConfig.PlaybackSaveInterval ??= Number(process.env.NEXT_PUBLIC_PLAYBACK_SAVE_INTERVAL) || getDefaultPlaybackSaveInterval(process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage');
-  config.SiteConfig.DanmakuSourceMode ??= 'public-fallback';
   config.SiteConfig.TVBoxEnabled ??= false;
   config.SiteConfig.TVBoxPassword ??= '';
   config.UserConfig.Groups ??= [];
