@@ -156,7 +156,7 @@ export function createDanmakuDefaultConfig(): any {
   return {
     danmuku: '',
     speed: 5,
-    margin: [10, '25%'],
+    margin: [10, '50%'],
     opacity: 1,
     color: '#FFFFFF',
     mode: 0,
@@ -364,7 +364,10 @@ export interface HlsLoaderOptions {
  * 0 延迟会被当成无限带宽，导致下一批片段直接判到最高码率而卡顿。
  * 这里复用预取时记录的真实耗时，让带宽估算保持连续。
  */
-function buildCachedStats(costMs: number, bytes: number): Record<string, unknown> {
+function buildCachedStats(
+  costMs: number,
+  bytes: number
+): Record<string, unknown> {
   const end = performance.now();
   const span = Math.max(1, costMs);
   const start = end - span;

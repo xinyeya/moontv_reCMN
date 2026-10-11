@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { readComments, writeComments } from './danmaku-storage';
 import { DanmakuItem, DanmakuResponse } from './types';
 
 /**
@@ -93,6 +94,12 @@ function parseJsonDanmaku(json: DanmakuResponse): DanmakuItem[] {
 function parseXmlDanmaku(xmlText: string): DanmakuItem[] {
   const parser = new DOMParser();
   const xmlDoc = parser.parseFromString(xmlText, 'text/xml');
+  if (
+    xmlDoc.getElementsByTagName('parsererror').length ||
+    xmlDoc.documentElement?.tagName !== 'i'
+  ) {
+    throw new Error('弹幕服务返回了无效 XML');
+  }
   const danmakuList: DanmakuItem[] = [];
 
   const danmakuElements = xmlDoc.getElementsByTagName('d');
@@ -110,7 +117,13 @@ function parseXmlDanmaku(xmlText: string): DanmakuItem[] {
     const time = parseFloat(parts[0]) || 0;
     const type = parseInt(parts[1]) || 1;
     const size = parseInt(parts[2]) || 25;
-    const color = parseInt(parts[3]) || 16777215; // 默认白色
+    const parsedColor = Number(parts[3]);
+    const color =
+      Number.isInteger(parsedColor) &&
+      parsedColor >= 0 &&
+      parsedColor <= 0xffffff
+        ? parsedColor
+        : 16777215;
     const pool = parts.length > 4 ? parseInt(parts[4]) : 0;
 
     danmakuList.push({
@@ -128,16 +141,26 @@ function parseXmlDanmaku(xmlText: string): DanmakuItem[] {
 
 /** Fetch separately so obsolete episode requests can be aborted before touching the plugin. */
 export async function fetchArtplayerDanmaku(url: string, signal: AbortSignal) {
+  const cached = await readComments(url);
+  if (signal.aborted) throw new DOMException('已取消弹幕加载', 'AbortError');
+  if (cached) return cached;
   const response = await fetch(url, { signal });
   if (!response.ok) throw new Error(`弹幕请求失败: ${response.status}`);
   const xml = await response.text();
   if (signal.aborted) throw new DOMException('已取消弹幕加载', 'AbortError');
-  return parseXmlDanmaku(xml).map((item) => ({
-    text: item.text,
-    time: item.time,
-    mode: item.type === 4 ? 2 : item.type === 5 ? 1 : 0,
-    color: `#${item.color.toString(16).padStart(6, '0')}`,
-  }));
+  const comments = parseXmlDanmaku(xml)
+    .filter(
+      (item) =>
+        Number.isFinite(item.time) && item.time >= 0 && item.text.length <= 100
+    )
+    .map((item) => ({
+      text: item.text,
+      time: item.time,
+      mode: item.type === 4 ? 2 : item.type === 5 ? 1 : 0,
+      color: `#${item.color.toString(16).padStart(6, '0')}`,
+    }));
+  void writeComments(url, comments);
+  return comments;
 }
 
 /**
@@ -326,6 +349,11 @@ export async function matchAnime(fileName: string, signal?: AbortSignal) {
  * 根据关键词搜索所有匹配的剧集信息
  * @param animeTitle 动漫标题（搜索关键字）
  */
+const episodeSearchCache = new Map<
+  string,
+  { options: AnimeOption[]; timestamp: number }
+>();
+
 export async function searchEpisodes(
   animeTitle: string,
   signal?: AbortSignal
@@ -338,6 +366,10 @@ export async function searchEpisodes(
   const url = `${baseUrl}/api/v2/search/episodes?anime=${encodeURIComponent(
     animeTitle
   )}`;
+  if (signal?.aborted) throw new DOMException('已取消搜索', 'AbortError');
+  const cached = episodeSearchCache.get(url);
+  if (cached && Date.now() - cached.timestamp < 10 * 60 * 1000)
+    return cached.options;
 
   try {
     const response = await fetch(url, { signal });
@@ -353,7 +385,7 @@ export async function searchEpisodes(
     }
 
     // 转换为选项格式
-    return (json.animes || []).map((anime) => ({
+    const options = (json.animes || []).map((anime) => ({
       animeId: anime.animeId,
       animeTitle: anime.animeTitle,
       type: anime.type,
@@ -361,6 +393,13 @@ export async function searchEpisodes(
       episodeCount: anime.episodes?.length || 0,
       episodes: anime.episodes || [],
     }));
+    if (signal?.aborted) throw new DOMException('已取消搜索', 'AbortError');
+    if (options.length) {
+      episodeSearchCache.set(url, { options, timestamp: Date.now() });
+      if (episodeSearchCache.size > 20)
+        episodeSearchCache.delete(episodeSearchCache.keys().next().value);
+    }
+    return options;
   } catch (error) {
     // eslint-disable-next-line no-console
     console.error('搜索剧集失败:', error);

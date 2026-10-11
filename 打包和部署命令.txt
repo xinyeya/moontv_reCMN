@@ -1,10 +1,26 @@
 在本机 PowerShell 执行：
 cd D:\xinye\AI\moontv
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "D:\xinye\AI\moontv\build-docker.ps1"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build-docker.ps1
+
+
+本地测试：
+启动项目（打包后执行，确保使用最新镜像）：
+docker compose up -d --no-build --force-recreate
+停止项目（保留数据库数据）：
+docker compose stop
+查看实时日志：
+docker compose logs -f --tail=100 moontv
+按 Ctrl+C 退出日志查看，项目继续运行。
+查看运行状态：
+docker compose ps
+启动后的地址：http://localhost:3200
+手机同一局域网访问：http://你的电脑局域网IP:3200。
+
 
 看到“打包完成”后，上传新生成的两个文件：
 D:\xinye\AI\moontv\maoying.tar
 D:\xinye\AI\moontv\maoying.tar.sha256
+
 
 服务器更新：
 cd /www/docker/moontv

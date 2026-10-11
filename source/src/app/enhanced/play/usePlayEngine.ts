@@ -31,6 +31,10 @@ import {
   searchEpisodes,
 } from '@/enhanced/lib/danmaku.client';
 import {
+  recallSelection,
+  rememberSelection,
+} from '@/enhanced/lib/danmaku-storage';
+import {
   deleteSkipConfig,
   generateStorageKey,
   getAllPlayRecords,
@@ -74,7 +78,6 @@ import {
   PrefetchStats,
 } from '@/enhanced/lib/video-prefetcher';
 
-import { wrapArtplayerPluginDanmuku } from './danmuku-live-font-size';
 import { useVideoActions } from './hooks/useVideoActions';
 import { useWakeLock } from './hooks/useWakeLock';
 import {
@@ -270,7 +273,6 @@ export function usePlayEngine() {
     useState('bilibili1');
 
   const [currentTooltip, setCurrentTooltip] = useState('');
-  const [selectedState, setSelectedState] = useState(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -297,7 +299,6 @@ export function usePlayEngine() {
   useEffect(() => {
     if (!selectedDanmakuAnime || !detail) return;
     if (
-      autoDanmakuEnabled &&
       danmakuTarget !== `${detail.source}:${detail.id}:${currentEpisodeIndex}`
     )
       return;
@@ -305,10 +306,9 @@ export function usePlayEngine() {
     let matchedEpisode: any = null;
 
     /** ① 用户手动选择某一集（权重大最高） */
-    if (selectedDanmakuEpisode !== undefined && selectedState) {
+    if (selectedDanmakuEpisode !== undefined) {
       matchedEpisode =
         selectedDanmakuAnime.episodes[selectedDanmakuEpisode - 1];
-      setSelectedState(false);
     } else if (autoDanmakuEnabled) {
       /** ② 自动匹配模式：直接使用第 0 集 */
       matchedEpisode = selectedDanmakuAnime.episodes[0];
@@ -338,11 +338,7 @@ export function usePlayEngine() {
           episodeNumber,
           'xml'
         );
-        if (
-          !cancelled &&
-          danmukuPluginInstanceRef.current &&
-          url !== lastDanmakuUrlRef.current
-        ) {
+        if (!cancelled && danmukuPluginInstanceRef.current) {
           console.log('动态更新弹幕源:', url);
           const comments = await fetchArtplayerDanmaku(
             url,
@@ -352,13 +348,14 @@ export function usePlayEngine() {
           danmukuPluginInstanceRef.current.config({ danmuku: comments });
           await danmukuPluginInstanceRef.current.load();
           if (cancelled) return;
-          danmukuPluginInstanceRef.current.show();
-          danmakuConfigRef.current.visible = true;
+          const visible =
+            pendingDanmakuVisibleRestoreRef.current ??
+            danmakuConfigRef.current.visible;
+          danmukuPluginInstanceRef.current.config({ visible });
           lastDanmakuUrlRef.current = url;
 
           if (pendingDanmakuVisibleRestoreRef.current !== null) {
-            const visible =
-              autoDanmakuEnabled || pendingDanmakuVisibleRestoreRef.current;
+            const visible = pendingDanmakuVisibleRestoreRef.current;
             if (danmakuVisibleRestoreTimerRef.current) {
               clearTimeout(danmakuVisibleRestoreTimerRef.current);
             }
@@ -542,9 +539,9 @@ export function usePlayEngine() {
 
     const inst = danmukuPluginInstanceRef.current as any;
     const currentVisible =
-      typeof inst?.visible === 'boolean'
-        ? inst.visible
-        : !!danmakuConfigRef.current.visible;
+      pendingDanmakuVisibleRestoreRef.current ??
+      inst?.option?.visible ??
+      !!danmakuConfigRef.current.visible;
 
     pendingDanmakuVisibleRestoreRef.current = currentVisible;
     danmakuConfigRef.current.visible = false;
@@ -552,7 +549,8 @@ export function usePlayEngine() {
     if (!inst) return;
 
     try {
-      inst.config({ visible: false });
+      inst.config({ visible: false, danmuku: [] });
+      void inst.load();
     } catch (_) {
       // ignore
     }
@@ -1165,7 +1163,11 @@ export function usePlayEngine() {
         return;
       }
 
-      if (!enablePreferBestSourceFromStorage && allResults.length > 1 && !searchParams.get('room')) {
+      if (
+        !enablePreferBestSourceFromStorage &&
+        allResults.length > 1 &&
+        !searchParams.get('room')
+      ) {
         setLoadingStage('preferring');
         setLoadingMessage('🚀 正在优选播放源...');
         try {
@@ -1200,14 +1202,18 @@ export function usePlayEngine() {
   // 视频初始化后即可匹配弹幕
   useEffect(() => {
     if (isDanmakuPluginReady && isBlockAdChanged) {
-      danmukuPluginInstanceRef.current.config({
-        danmuku: lastDanmakuUrlRef.current,
-      });
+      // The parsed list is already in the plugin; rebuilding HLS does not
+      // require another XML download through the plugin's URL loader.
       danmukuPluginInstanceRef.current.load();
       setIsBlockAdChanged(false);
       return;
     }
-    if (!autoDanmakuEnabled || !detail || !isDanmakuPluginReady) return;
+    if (!detail || !isDanmakuPluginReady) return;
+    if (
+      !autoDanmakuEnabled &&
+      !recallSelection(videoTitleRef.current, currentEpisodeIndex)
+    )
+      return;
 
     // 取消之前的请求
     if (abortControllerRef.current) {
@@ -1217,12 +1223,12 @@ export function usePlayEngine() {
     abortControllerRef.current = abortController;
 
     // 获取尝试次数设置
-    let retryCount = 3;
+    let retryCount = 1;
     try {
       const saved = localStorage.getItem('danmakuRetryCount');
       if (saved !== null) {
         const parsed = parseInt(saved, 10);
-        if (!isNaN(parsed)) retryCount = parsed;
+        if (!isNaN(parsed)) retryCount = Math.min(3, Math.max(0, parsed));
       }
     } catch {
       // ignore
@@ -1251,6 +1257,16 @@ export function usePlayEngine() {
           const platform = preferredDanmakuPlatform;
           const season = extractSeasonFromTitle(title);
           const fileName = `${title} S${season}E${epNum} @${platform}`;
+          const remembered = recallSelection(title, currentEpisodeIndex);
+          if (remembered) {
+            setDanmakuTarget(
+              `${detail.source}:${detail.id}:${currentEpisodeIndex}`
+            );
+            setSelectedDanmakuAnime(remembered.anime);
+            setSelectedDanmakuEpisode(remembered.episodeNumber);
+            success = true;
+            break;
+          }
           const options = await searchEpisodes(
             `${title} @${platform}`,
             abortController.signal
@@ -1368,7 +1384,9 @@ export function usePlayEngine() {
         if (requestedIndex >= 0) {
           // 仅当本地记录与指定集数一致时才恢复播放进度，否则从该集开头播放
           const targetTime =
-            !searchParams.get('room') && record && record.index - 1 === requestedIndex
+            !searchParams.get('room') &&
+            record &&
+            record.index - 1 === requestedIndex
               ? record.play_time
               : 0;
           if (requestedIndex !== currentEpisodeIndex) {
@@ -1874,9 +1892,7 @@ export function usePlayEngine() {
         if (!mounted) return;
         artLibRef.current = Art;
         hlsLibRef.current = Hls;
-        danmukuPluginRef.current = wrapArtplayerPluginDanmuku(
-          artplayerPluginDanmuku
-        );
+        danmukuPluginRef.current = artplayerPluginDanmuku;
         setLibsReady(true);
       } catch (err) {
         console.error('加载播放器库失败:', err);
@@ -2176,7 +2192,10 @@ export function usePlayEngine() {
         moreVideoAttr: {
           crossOrigin: 'anonymous',
         },
-        plugins: [danmukuPluginRef.current(danmakuConfigRef.current), anime4kPlugin],
+        plugins: [
+          danmukuPluginRef.current(danmakuConfigRef.current),
+          anime4kPlugin,
+        ],
         // HLS 支持配置
         customType: {
           m3u8: function (video: HTMLVideoElement, url: string) {
@@ -2587,6 +2606,19 @@ export function usePlayEngine() {
         }
       );
 
+      // The official toggle emits show/hide, not config. Persist explicit
+      // toggles while ignoring the temporary hide used during episode changes.
+      for (const visible of [true, false]) {
+        artPlayerRef.current.on(
+          `artplayerPluginDanmuku:${visible ? 'show' : 'hide'}`,
+          () => {
+            if (pendingDanmakuVisibleRestoreRef.current !== null) return;
+            danmakuConfigRef.current.visible = visible;
+            saveDanmakuSettings({ visible });
+          }
+        );
+      }
+
       // 监听播放状态变化，控制 Wake Lock
       artPlayerRef.current.on('play', () => {
         requestWakeLock();
@@ -2888,14 +2920,21 @@ export function usePlayEngine() {
   // -----------------------------------------------------------------------------
 
   const handleDanmakuSelect = (anime: AnimeOption, episodeNumber?: number) => {
+    abortControllerRef.current?.abort();
+    setIsDanmakuLoading(false);
     setDanmakuTarget(`${detail?.source}:${detail?.id}:${currentEpisodeIndex}`);
     const sourceName = anime.animeTitle;
     setSelectedDanmakuSource(sourceName);
     selectedDanmakuSourceRef.current = sourceName;
     setShowDanmakuSelector(false);
+    rememberSelection(
+      videoTitleRef.current,
+      currentEpisodeIndex,
+      anime,
+      episodeNumber || 1
+    );
     setSelectedDanmakuAnime(anime);
-    setSelectedDanmakuEpisode(episodeNumber);
-    setSelectedState(true);
+    setSelectedDanmakuEpisode(episodeNumber || 1);
   };
 
   const handleDanmakuClose = () => {
