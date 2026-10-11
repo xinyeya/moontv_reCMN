@@ -41,6 +41,7 @@ import Swal from 'sweetalert2';
 import AnnouncementPublisher from '@/components/admin/AnnouncementPublisher';
 import EnhancedAccessSettings from '@/components/admin/EnhancedAccessSettings';
 import { InviteManager } from '@/components/admin/InviteManager';
+import UserListSearch from '@/components/admin/UserListSearch';
 
 import { BackButton } from '@/enhanced/components/BackButton';
 import DataMigration from '@/enhanced/components/DataMigration';
@@ -147,6 +148,13 @@ interface UserConfigProps {
 }
 
 const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
+  const [userQuery, setUserQuery] = useState('');
+  const normalizedUserQuery = userQuery.trim().toLocaleLowerCase();
+  const filteredUsers = (config?.UserConfig.Users || []).filter((user) =>
+    [user.username, user.note || ''].some((value) =>
+      value.toLocaleLowerCase().includes(normalizedUserQuery)
+    )
+  );
   const [userSettings, setUserSettings] = useState({
     enableRegistration: false,
   });
@@ -273,9 +281,12 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
     setSelectedUsers(next);
   };
   const toggleSelectAllUsers = () => {
-    const all = config?.UserConfig.Users ?? [];
-    if (selectedUsers.size === all.length) setSelectedUsers(new Set());
-    else setSelectedUsers(new Set(all.map((u) => u.username)));
+    const all = filteredUsers;
+    if (all.length > 0 && all.every((user) => selectedUsers.has(user.username))) {
+      setSelectedUsers(new Set());
+    } else {
+      setSelectedUsers(new Set(all.map((u) => u.username)));
+    }
   };
 
   // 批量分组与移出组
@@ -828,6 +839,15 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
           </button>
         </div>
 
+        <UserListSearch
+          query={userQuery}
+          onChange={(query) => {
+            setUserQuery(query);
+            setSelectedUsers(new Set());
+          }}
+          count={filteredUsers.length}
+          total={config.UserConfig.Users.length}
+        />
         {/* 批量分组工具栏（移动到用户列表标题下方） */}
         <div className='p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-700 mb-4'>
           <div className='flex flex-col sm:flex-row items-start sm:items-center gap-3 justify-between'>
@@ -835,14 +855,13 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
               <input
                 type='checkbox'
                 checked={
-                  selectedUsers.size ===
-                    (config?.UserConfig.Users.length || 0) &&
-                  (config?.UserConfig.Users.length || 0) > 0
+                  filteredUsers.length > 0 &&
+                  filteredUsers.every((user) => selectedUsers.has(user.username))
                 }
                 onChange={toggleSelectAllUsers}
                 className='w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600'
               />
-              全选 ({selectedUsers.size}/{config?.UserConfig.Users.length || 0})
+              全选当前结果 ({selectedUsers.size}/{filteredUsers.length})
             </label>
             <div className='flex items-center gap-2'>
               <button
@@ -993,7 +1012,7 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
             </thead>
             {/* 按规则排序用户：自己 -> 站长(若非自己) -> 管理员 -> 其他 */}
             {(() => {
-              const sortedUsers = [...config.UserConfig.Users].sort((a, b) => {
+              const sortedUsers = [...filteredUsers].sort((a, b) => {
                 type UserInfo = (typeof config.UserConfig.Users)[number];
                 const priority = (u: UserInfo) => {
                   if (u.username === currentUsername) return 0;

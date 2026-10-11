@@ -44,6 +44,7 @@ import { InviteManager } from '@/components/admin/InviteManager';
 import OnlineUsers from '@/components/admin/OnlineUsers';
 import { UserDataModal } from '@/components/admin/UserDataModal';
 import { UserInvitesModal } from '@/components/admin/UserInvitesModal';
+import UserListSearch from '@/components/admin/UserListSearch';
 import PageLayout from '@/components/PageLayout';
 
 // 统一弹窗方法（必须在首次使用前定义）
@@ -135,6 +136,13 @@ interface UserConfigProps {
 }
 
 const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
+  const [userQuery, setUserQuery] = useState('');
+  const normalizedUserQuery = userQuery.trim().toLocaleLowerCase();
+  const filteredUsers = (config?.UserConfig.Users || []).filter((user) =>
+    [user.username, user.note || ''].some((value) =>
+      value.toLocaleLowerCase().includes(normalizedUserQuery)
+    )
+  );
   const [userSettings, setUserSettings] = useState({
     enableRegistration: false,
     requireLogin: true,
@@ -438,6 +446,12 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
           </button>
         </div>
 
+        <UserListSearch
+          query={userQuery}
+          onChange={setUserQuery}
+          count={filteredUsers.length}
+          total={config.UserConfig.Users.length}
+        />
         {/* 添加用户表单 */}
         {showAddUserForm && (
           <div className='mb-4 p-4 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700'>
@@ -550,7 +564,7 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
             </thead>
             {/* 按规则排序用户：自己 -> 站长(若非自己) -> 管理员 -> 其他 */}
             {(() => {
-              const sortedUsers = [...config.UserConfig.Users].sort((a, b) => {
+              const sortedUsers = [...filteredUsers].sort((a, b) => {
                 type UserInfo = (typeof config.UserConfig.Users)[number];
                 const priority = (u: UserInfo) => {
                   if (u.username === currentUsername) return 0;
